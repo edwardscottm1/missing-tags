@@ -32,6 +32,15 @@ function generateTags(tags, tagSection, name) {
         // Element to hold actions user can perform on tag (organize them or delete)
         const actionsElement = document.createElement("p");
         actionsElement.classList.add("actions");
+
+        // Element to hold tags date of discovery
+        const dateElement = document.createElement("p");
+        dateElement.innerHTML = tag.discoveryDate;
+        dateElement.setAttribute("title", "Date Discovered");
+        dateElement.classList.add("date");
+
+        const [month, day, year] = tag.discoveryDate.split("/").map(Number);
+        containerDiv.dataset.discoveryDate = new Date(2000 + year, month - 1, day).getTime();
         // Based on where the tag goes, it gets certain actions to it
         switch (name) {
             case "redirected":
@@ -57,18 +66,16 @@ function generateTags(tags, tagSection, name) {
             inputElement.classList.add("redirected-input");
             inputElement.value = tag.redirected;
             // Append all the elements to the container
-            containerDiv.append(...[checkbox, tagPElement, inputElement, requestResultsElement, actionsElement]);
+            containerDiv.append(...[checkbox, tagPElement, inputElement, requestResultsElement, actionsElement, dateElement]);
             containerDiv.classList.add("tag-in-focus-redirected");
         } else {
             // Append all the elements to the container
-            containerDiv.append(...[checkbox, tagPElement, requestResultsElement, actionsElement]);
+            containerDiv.append(...[checkbox, tagPElement, requestResultsElement, actionsElement, dateElement]);
             containerDiv.classList.add("tag-in-focus");
         }
         // Then append each tag to the section
         tagSection.querySelector(`#${name}-tags`).append(containerDiv);
     });
-
-
     // Set the count element to the amount of children in the x-tags element
     tagSection.querySelector(`#${name}-tags-count`).innerHTML = tagSection.querySelector(`#${name}-tags`).children.length;
 }
@@ -100,7 +107,7 @@ function makeTagsSelectable() {
             evnt.currentTarget.classList.add("selected");
         }
         // Update the selected count at the top of the section
-        console.log(tag.parentElement.id)
+        // console.log(tag.parentElement.id)
         updatedSelectedCount(tag.parentElement.id);
     }));
 }
@@ -145,7 +152,6 @@ function selectAllEvent(checkboxes) {
     });
 }
 
-
 // Function used to update the element that shows how many elements have been selected
 // Table should be the id of the container holding the tags
 function updatedSelectedCount(table) {
@@ -159,6 +165,41 @@ function updatedSelectedCount(table) {
 function updateCountInSection(table) {
     document.querySelector(`#${table}-count`).innerHTML = document.querySelector(`#${table}`).children.length;
 }
+document.querySelectorAll(".top-bar-actions span:nth-child(4)").forEach(element => element.addEventListener("click", (evnt) => { sortTagsByDate(evnt.target.dataset.section); }));
+function sortTagsByDate(tableID) {
+    const table = document.querySelector(`#${tableID}`);
+    const sortingActionButton = table.querySelector(".top-bar-actions span:nth-child(4)")
+    console.log(sortingActionButton);
+
+    // Get associated tags and convert HTML object to Array to be sortable
+    const tags = Array.from(table.querySelectorAll(".tag-in-focus, .tag-in-focus-redirected"));
+    // Remove ^ or V from other options
+    removeArrowFromOtherSortingAction();
+
+    // SOrt descending
+    if (sortingActionButton.dataset.discoveryDateAscending == "true") {
+        tags.sort((a, b) => {
+            const valueA = parseFloat(a.dataset.discoveryDate);
+            const valueB = parseFloat(b.dataset.discoveryDate);
+            return valueB - valueA;
+        })
+        sortingActionButton.dataset.discoveryDateAscending = false;
+        sortingActionButton.innerHTML = "V Sort by Discovery Date";
+        // Sort ascending 
+    } else {
+        tags.sort((a, b) => {
+            const valueA = parseFloat(a.dataset.discoveryDate);
+            const valueB = parseFloat(b.dataset.discoveryDate);
+            // console.log(valueA, valueB);
+            return valueA - valueB;
+        })
+        sortingActionButton.innerHTML = "^ Sort by Discovery Date";
+        sortingActionButton.dataset.discoveryDateAscending = true;
+    }
+    // Append tags back to their parent to sort them
+    tags.forEach(tag => tag.parentElement.appendChild(tag));
+}
+
 // Add event listeners to the sort by results tag
 document.querySelectorAll(".top-bar-actions span:nth-child(3)").forEach(element => element.addEventListener("click", (evnt) => { sortTagsByResults(evnt.target.dataset.section); }));
 // Function used to sort tags by results
@@ -357,7 +398,11 @@ function performAction(data) {
                 tag.classList.add("tag-in-focus");
             }
             // Now append the tag to the destination
-            document.querySelector(`#${data.destination}`).appendChild(tag);
+            document.querySelector(`#${data.destination}`).prepend(tag);
+            tag.querySelector(".tag").style.fontWeight = "bold";
+
+            // Remove ^ or V from sorting options
+            removeArrowFromOtherSortingAction();
         });
         // Update count of the destination element
         updateCountInSection(data.destination);
@@ -369,8 +414,15 @@ function performAction(data) {
         if (document.querySelector(`#${data.currentParent.replace("tags", "section")}`).querySelector(".top-bar-actions input[type=\"checkbox\"]").checked) {
             document.querySelector(`#${data.currentParent.replace("tags", "section")}`).querySelector(".top-bar-actions input[type=\"checkbox\"]").checked = false;
         }
-        sortTagsAlphabetically(data.destination.replace("tags", "section"), true);
+        // sortTagsAlphabetically(data.destination.replace("tags", "section"), true);
         showStatusThenHide(data.tags.length, data.destination.replace("-tags", "").replaceAll("-", " ").toUpperCase());
+
+
+        const saveButton = document.querySelector("#save");
+        if (saveButton.disabled) {
+            saveButton.disabled = false;
+        }
+
     } else if (data.destination == "redirected-tags") {
         const dialogBox = document.querySelector("#dialog-redirection");
         let message = "";
@@ -441,7 +493,10 @@ function addRedirectDialogBoxActions() {
                 const sourceParent = tag.parentElement.id;
 
                 // Append tag to the redirected section
-                document.querySelector("#redirected-tags").appendChild(tag);
+                document.querySelector("#redirected-tags").prepend(tag);
+                tag.querySelector(".tag").style.fontWeight = "bold";
+                // Remove ^ or V from sorting options
+                removeArrowFromOtherSortingAction();
 
                 // Update count of source element
                 updateCountInSection(sourceParent);
@@ -450,6 +505,10 @@ function addRedirectDialogBoxActions() {
                 // Update count of the destination element
                 updateCountInSection("redirected-tags");
 
+                const saveButton = document.querySelector("#save");
+                if (saveButton.disabled) {
+                    saveButton.disabled = false;
+                }
 
 
                 // If the select all checkbox is check, remove check status
@@ -462,7 +521,7 @@ function addRedirectDialogBoxActions() {
             // Inform user of move
             showStatusThenHide(tags.length, "Redirected");
         });
-        sortTagsAlphabetically("redirected-section", true);
+        // sortTagsAlphabetically("redirected-section", true);
         // Remove text user inputs from the textbox
         dialogBox.querySelector("input[type=\"text\"]").value = "";
         dialogBox.close();
@@ -539,3 +598,10 @@ function showStatusThenHide(count, destination) {
         snackbar.classList.remove("moved")
     }, 3000)
 }
+
+
+
+const saveButton = document.querySelector("#save");
+saveButton.addEventListener("click", (evnt) => {
+    alert("Real implementation will cause reload. This is here for fun :)");
+})

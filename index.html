@@ -35,6 +35,9 @@
       display: none;
       user-select: none;
       margin-top: 15px;
+      /* overflow: auto; */
+      /* position: relative; */
+      /* resize: both; */
     }
 
     body:has(#pending-tab:checked) #pending-section,
@@ -131,7 +134,7 @@
     .tag-in-focus,
     .tag-in-focus-redirected {
       display: grid;
-      grid-template-columns: 0fr 2.3fr .3fr;
+      grid-template-columns: 0fr 2.3fr .5fr;
       padding: 1px;
       height: 60px;
       border: gray 1px solid;
@@ -151,11 +154,11 @@
     }
 
     .tag-in-focus-redirected {
-      grid-template-columns: 0fr 2.3fr 1fr .3fr !important;
+      grid-template-columns: 0fr 2.3fr 1fr .5fr !important;
     }
 
     .tag-in-focus:hover {
-      background-color: rgb(193, 209, 239);
+      background-color: rgb(193, 209, 239) !important;
     }
 
     .tag-in-focus>* {
@@ -223,11 +226,12 @@
     }
 
     .redirect-pending {
+      background: none;
       background-image: repeating-linear-gradient(45deg,
           #d3e399 0px,
           #d3e399 10px,
           #77757c40 10px,
-          #77757c40 20px);
+          #77757c40 20px) !important;
 
     }
 
@@ -236,7 +240,7 @@
           #e39999 0px,
           #e39999 10px,
           #77757c40 10px,
-          #77757c40 20px);
+          #77757c40 20px) !important;
 
     }
 
@@ -254,6 +258,9 @@
       }
     }
 
+    .just-moved {
+      background-image: radial-gradient(white, rgb(218, 211, 211));
+    }
 
     .bulk-actions {
       margin-block: 5px;
@@ -331,6 +338,23 @@
       width: 100%;
       text-align: center;
     }
+
+    a:hover {
+      color: rgb(135, 144, 194);
+    }
+
+    .date {
+      text-align: right;
+    }
+
+    .tag-in-focus-redirected .date {
+      grid-column: 4 !important;
+    }
+
+    .section-title {
+      margin: 0;
+      margin-left: 5px
+    }
   </style>
 </head>
 
@@ -341,6 +365,9 @@
     following is a list of keywords that your site seems to be known for but for which you don't have any content.
   </p>
   <p>Review the list below and validate (/tags/word) or or unvalidate them - return a 410 gone result.</p>
+  <p>Bolded tags are ones moved before saving</p>
+
+  <input id="save" disabled style="padding: 5px;cursor:pointer;margin-block: 5px;border-radius: 5px;" type="submit" value="Save Changes">
   <main>
     <div id="tab-selectors">
       <input checked type="radio" name="tabs" id="pending-tab">
@@ -362,7 +389,9 @@
       <div class="table-tags">
         <div class="table-top-bar">
           <div>
-            <h2><span id="pending-tags-count">20</span> - Tags</h2> | <h2><span id="pending-selectedCount">0</span> -
+            <h1 class="section-title">Pending</h1>
+            <h2><span id="pending-tags-count">20</span> - Tags |</h2>
+            <h2><span id="pending-selectedCount">0</span> -
               Selected</h2>
           </div>
           <div class="bulk-actions" id="bulk-actions-pending">
@@ -383,7 +412,7 @@
             <p style="display:inline;">
               | <span data-section="pending-section">Sort Alphabetically</span> | <span
                 data-section="pending-section">Sort by Requested</span> | <span data-section="pending-section">Sort by
-                Results</span>
+                Results</span> | <span data-section="pending-section">Sort by Discovery Date</span>
             </p>
           </div>
         </div>
@@ -393,7 +422,9 @@
                             <p class="tag">Word</p>
                             <input type="text" placeholder="Category or Link ID" class="redirected-input">
                             <p class="request-results" title="# of Request / # of Results"><span>4 / 3</span></p>
-                            <p class="actions"><span>Tagged</span> | <span>Not Tagged</span> | <span>Not Allowed</span> | <span>Redirect</span> | <span>Delete</span></p>
+                            <p class="actions"><span>Tagged</span> | <span>Not Tagged</span> | <span>Not Allowed</span> | <span>Redirect</span> | <span>Delete</span></p> <p title="Date Discovered"style="text-align: right;">11/24/26</p>
+                            <div style="display: inline; width: 100%;">
+                            </div>
                         </div> -->
         </div>
       </div>
@@ -403,7 +434,8 @@
       <div class="table-tags">
         <div class="table-top-bar">
           <div>
-            <h2><span id="tagged-tags-count">10</span> - Tags</h2>
+            <h1 class="section-title">Tagged</h1>
+            <h2><span id="tagged-tags-count">10</span> - Tags |</h2>
             <h2><span id="tagged-selectedCount">0</span> - Selected</h2>
           </div>
           <div class="bulk-actions" id="bulk-actions-tagged">
@@ -423,7 +455,7 @@
             <p style="display:inline;">
               | <span data-section="tagged-section">Sort Alphabetically</span> | <span
                 data-section="tagged-section">Sort by Requested</span> | <span data-section="tagged-section">Sort by
-                Results</span>
+                Results</span> | <span data-section="tagged-section">Sort by Discovery Date</span>
             </p>
           </div>
         </div>
@@ -442,7 +474,8 @@
       <div class="table-tags">
         <div class="table-top-bar">
           <div>
-            <h2><span id="not-tagged-tags-count">0</span> - Tags</h2>
+            <h1 class="section-title">Not Tagged</h1>
+            <h2><span id="not-tagged-tags-count">0</span> - Tags |</h2>
             <h2><span id="not-tagged-selectedCount">0</span> - Selected</h2>
           </div>
           <div class="bulk-actions" id="bulk-actions-not-tagged">
@@ -464,7 +497,7 @@
               | <span data-section="not-tagged-section">Sort Alphabetically</span> | <span
                 data-section="not-tagged-section">Sort by Requested</span> | <span
                 data-section="not-tagged-section">Sort by
-                Results</span>
+                Results</span> | <span data-section="not-tagged-section">Sort by Discovery Date</span>
             </p>
           </div>
         </div>
@@ -484,7 +517,8 @@
       <div class="table-tags">
         <div class="table-top-bar">
           <div>
-            <h2><span id="not-allowed-tags-count">20</span> - Tags</h2>
+            <h1 class="section-title">Not Allowed</h1>
+            <h2><span id="not-allowed-tags-count">20</span> - Tags |</h2>
             <h2><span id="not-allowed-selectedCount">0</span> - Selected</h2>
           </div>
           <div class="bulk-actions" id="bulk-actions-not-allowed">
@@ -505,7 +539,7 @@
             <p style="display:inline;">
               | <span data-section="not-allowed-section">Sort Alphabetically</span> | <span
                 data-section="not-allowed-section">Sort by Requested</span> |
-              <span data-section="not-allowed-section">Sort by Results</span>
+              <span data-section="not-allowed-section">Sort by Results</span> | <span data-section="not-allowed-section" >Sort by Discovery Date</span>
             </p>
           </div>
         </div>
@@ -524,7 +558,8 @@
       <div class="table-tags">
         <div class="table-top-bar">
           <div>
-            <h2><span id="redirected-tags-count">20</span> - Tags</h2>
+            <h1 class="section-title">Redirected</h1>
+            <h2><span id="redirected-tags-count">20</span> - Tags |</h2>
             <h2><span id="redirected-selectedCount">0</span> - Selected</h2>
           </div>
           <div class="bulk-actions" id="bulk-actions-redirected">
@@ -545,7 +580,7 @@
             <p style="display:inline;">
               | <span data-section="redirected-section">Sort Alphabetically</span> | <span
                 data-section="redirected-section">Sort by Requested</span> |
-              <span data-section="redirected-section">Sort by Results</span>
+              <span data-section="redirected-section">Sort by Results</span>| <span data-section="redirected-section">Sort by Discovery Date</span>
             </p>
           </div>
         </div>
