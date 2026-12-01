@@ -135,7 +135,6 @@ function selectAllEvent(checkboxes) {
                 tags.forEach(tag => {
                     tag.querySelector("input").checked = true;
                     tag.classList.add("selected");
-                    // updatedSelectedCount(tag.parentElement.parentElement.parentElement);
                 });
                 // IF all tags are selected, deselect them
             } else {
@@ -145,7 +144,6 @@ function selectAllEvent(checkboxes) {
                 })
             }
             // Update the selection count
-            // console.log(tags[0].parentElement.parentElement.parentElement);
             updatedSelectedCount(tags[0].parentElement.id);
 
         });
@@ -604,4 +602,18 @@ function showStatusThenHide(count, destination) {
 const saveButton = document.querySelector("#save");
 saveButton.addEventListener("click", (evnt) => {
     alert("Real implementation will cause reload. This is here for fun :)");
+})
+
+
+
+
+const tables = document.querySelectorAll('main>div:nth-child(n+2) .tags');
+console.log(tables);
+tables.forEach(table => {
+    new ResizeObserver(() => {
+        console.log(table.previousElementSibling);
+        console.log(table.previousElementSibling.getClientRects());
+        table.parentElement.style.maxHeight = `${table.scrollHeight + table.previousElementSibling.getClientRects()[0].height}px`;
+        // console.log(table.style.maxHeight);
+    }).observe(table);
 })

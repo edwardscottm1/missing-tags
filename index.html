@@ -11,7 +11,39 @@
       min-height: 300px;
       border-radius: 5px;
       padding: 10px;
-      width: 1000px;
+      /* width: 1000px; */
+
+      /* Style for kyle's view */
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      /* Tell the rows to size themselves only as tall as their content needs */
+      grid-template-rows: auto;
+      align-content: start;
+      align-items: start;
+      gap: 10px
+    }
+
+      /* Style for kyle's view */
+      main>div:first-child {
+        grid-column: 1;
+        /* Style for kyle's view */
+      grid-row: 1 / span 10;
+    }
+
+    main>div:nth-child(n+2) {
+      grid-column: 2;
+      height: 400px;
+      overflow: auto;
+      resize: vertical;
+      min-height: 50px;
+
+      /* Caps expansion at the exact size of the inner content */
+      /* max-width: fit-content; */
+      max-height: max-content;
+    }
+
+    #tab-selectors {
+      display: none;
     }
 
     #tab-selectors>input[type="radio"] {
@@ -32,7 +64,8 @@
     }
 
     .tab-section {
-      display: none;
+      /* display: none; */
+      min-width: 640px;
       user-select: none;
       margin-top: 15px;
       /* overflow: auto; */
@@ -134,7 +167,7 @@
     .tag-in-focus,
     .tag-in-focus-redirected {
       display: grid;
-      grid-template-columns: 0fr 2.3fr .5fr;
+      grid-template-columns: 0fr 2.3fr .3fr;
       padding: 1px;
       height: 60px;
       border: gray 1px solid;
@@ -154,7 +187,7 @@
     }
 
     .tag-in-focus-redirected {
-      grid-template-columns: 0fr 2.3fr 1fr .5fr !important;
+      grid-template-columns: 0fr 2.3fr 1fr .3fr !important;
     }
 
     .tag-in-focus:hover {
@@ -258,9 +291,6 @@
       }
     }
 
-    .just-moved {
-      background-image: radial-gradient(white, rgb(218, 211, 211));
-    }
 
     .bulk-actions {
       margin-block: 5px;
@@ -351,9 +381,18 @@
       grid-column: 4 !important;
     }
 
+    .title-counters {
+      display: flex;
+    }
+
     .section-title {
       margin: 0;
-      margin-left: 5px
+      margin-left: 5px;
+      width: fit-content;
+    }
+
+    .counters {
+      text-align: right; align-self: center;flex-grow: 1;      
     }
   </style>
 </head>
@@ -367,9 +406,10 @@
   <p>Review the list below and validate (/tags/word) or or unvalidate them - return a 410 gone result.</p>
   <p><b>Bolded tags are changes not saved yet</b></p>
 
-  <input id="save" disabled style="padding: 5px;cursor:pointer;margin-block: 5px;border-radius: 5px;" type="submit" value="Save Changes">
+  <input id="save" disabled style="padding: 5px;cursor:pointer;margin-block: 5px;border-radius: 5px;" type="submit"
+    value="Save Changes">
   <main>
-    <div id="tab-selectors">
+    <!-- <div id="tab-selectors">
       <input checked type="radio" name="tabs" id="pending-tab">
       <label class="tab-labels" for="pending-tab">Pending</label>
 
@@ -384,15 +424,14 @@
 
       <input type="radio" name="tabs" id="redirected-tab">
       <label class="tab-labels" for="redirected-tab">Redirected</label>
-    </div>
-    <div class="tab-section" id="pending-section">
-      <div class="table-tags">
+    </div> -->
+    <div class="tab-section" id="pending-section" style="">
         <div class="table-top-bar">
-          <div>
+          <div class="title-counters">
             <h1 class="section-title">Pending</h1>
-            <h2><span id="pending-tags-count">20</span> - Tags |</h2>
-            <h2><span id="pending-selectedCount">0</span> -
-              Selected</h2>
+            <div class="counters">
+              <h2><span id="pending-tags-count">20</span> - Tags |</h2><h2><span id="pending-selectedCount">0</span> - Selected</h2>
+            </div>
           </div>
           <div class="bulk-actions" id="bulk-actions-pending">
             <select>
@@ -416,7 +455,7 @@
             </p>
           </div>
         </div>
-        <div id="pending-tags">
+        <div id="pending-tags" class="tags">
           <!-- <div class="tag-in-focus">
                             <input type="checkbox">
                             <p class="tag">Word</p>
@@ -427,16 +466,16 @@
                             </div>
                         </div> -->
         </div>
-      </div>
     </div>
 
     <div class="tab-section" id="tagged-section">
-      <div class="table-tags">
         <div class="table-top-bar">
-          <div>
+          <div class="title-counters">
             <h1 class="section-title">Tagged</h1>
-            <h2><span id="tagged-tags-count">10</span> - Tags |</h2>
-            <h2><span id="tagged-selectedCount">0</span> - Selected</h2>
+            <div class="counters">
+              <h2><span id="tagged-tags-count">10</span> - Tags |</h2>
+              <h2><span id="tagged-selectedCount">0</span> - Selected</h2>
+            </div>
           </div>
           <div class="bulk-actions" id="bulk-actions-tagged">
             <select>
@@ -459,7 +498,7 @@
             </p>
           </div>
         </div>
-        <div id="tagged-tags">
+        <div id="tagged-tags" class="tags">
           <!-- <div class="tag-in-focus">
                             <input type="checkbox">
                             <p class="tag">Word</p>
@@ -467,16 +506,16 @@
                             <p class="actions"><span>Tagged</span> | <span>Not Tagged</span> | <span>Not Allowed</span> | <span>Redirect</span> | <span>Delete</span></p>
                         </div> -->
         </div>
-      </div>
     </div>
 
     <div class="tab-section" id="not-tagged-section">
-      <div class="table-tags">
         <div class="table-top-bar">
-          <div>
+          <div class="title-counters">
             <h1 class="section-title">Not Tagged</h1>
-            <h2><span id="not-tagged-tags-count">0</span> - Tags |</h2>
-            <h2><span id="not-tagged-selectedCount">0</span> - Selected</h2>
+            <div class="counters">
+              <h2><span id="not-tagged-tags-count">0</span> - Tags |</h2>
+              <h2><span id="not-tagged-selectedCount">0</span> - Selected</h2>
+            </div>
           </div>
           <div class="bulk-actions" id="bulk-actions-not-tagged">
             <select>
@@ -501,7 +540,7 @@
             </p>
           </div>
         </div>
-        <div id="not-tagged-tags">
+        <div id="not-tagged-tags" class="tags">
           <!-- <div class="tag-in-focus">
                             <input type="checkbox">
                             <p class="tag">Word</p>
@@ -509,16 +548,16 @@
                             <p class="actions"><span>Tagged</span> | <span>Not Tagged</span> | <span>Not Allowed</span> | <span>Redirect</span> | <span>Delete</span></p>
                         </div> -->
         </div>
-      </div>
     </div>
 
     <div class="tab-section" id="not-allowed-section">
 
-      <div class="table-tags">
         <div class="table-top-bar">
-          <div>
+          <div class="title-counters">
             <h1 class="section-title">Not Allowed</h1>
-            <h2><span id="not-allowed-tags-count">20</span> - Tags |</h2>
+            <div class="counters">
+              <h2><span id="not-allowed-tags-count">20</span> - Tags |</h2>
+            </div>
             <h2><span id="not-allowed-selectedCount">0</span> - Selected</h2>
           </div>
           <div class="bulk-actions" id="bulk-actions-not-allowed">
@@ -539,11 +578,12 @@
             <p style="display:inline;">
               | <span data-section="not-allowed-section">Sort Alphabetically</span> | <span
                 data-section="not-allowed-section">Sort by Requested</span> |
-              <span data-section="not-allowed-section">Sort by Results</span> | <span data-section="not-allowed-section" >Sort by Discovery Date</span>
+              <span data-section="not-allowed-section">Sort by Results</span> | <span
+                data-section="not-allowed-section">Sort by Discovery Date</span>
             </p>
           </div>
         </div>
-        <div id="not-allowed-tags">
+        <div id="not-allowed-tags" class="tags">
           <!-- <div class="tag-in-focus">
                             <input type="checkbox">
                             <p class="tag">Word</p>
@@ -551,15 +591,15 @@
                             <p class="actions"><span>Tagged</span> | <span>Not Tagged</span> | <span>Not Allowed</span> | <span>Redirect</span> | <span>Delete</span></p>
                         </div> -->
         </div>
-      </div>
     </div>
 
     <div class="tab-section" id="redirected-section">
-      <div class="table-tags">
         <div class="table-top-bar">
-          <div>
+          <div class="title-counters">
             <h1 class="section-title">Redirected</h1>
-            <h2><span id="redirected-tags-count">20</span> - Tags |</h2>
+            <div class="counters">
+              <h2><span id="redirected-tags-count">20</span> - Tags |</h2>
+            </div>
             <h2><span id="redirected-selectedCount">0</span> - Selected</h2>
           </div>
           <div class="bulk-actions" id="bulk-actions-redirected">
@@ -580,11 +620,12 @@
             <p style="display:inline;">
               | <span data-section="redirected-section">Sort Alphabetically</span> | <span
                 data-section="redirected-section">Sort by Requested</span> |
-              <span data-section="redirected-section">Sort by Results</span>| <span data-section="redirected-section">Sort by Discovery Date</span>
+              <span data-section="redirected-section">Sort by Results</span>| <span
+                data-section="redirected-section">Sort by Discovery Date</span>
             </p>
           </div>
         </div>
-        <div id="redirected-tags">
+        <div id="redirected-tags" class="tags">
           <!-- <div class="tag-in-focus">
                             <input type="checkbox">
                             <p class="tag">Word</p>
@@ -592,7 +633,6 @@
                             <p class="actions"><span>Tagged</span> | <span>Not Tagged</span> | <span>Not Allowed</span> | <span>Redirect</span> | <span>Delete</span></p>
                         </div> -->
         </div>
-      </div>
     </div>
   </main>
   <!-- Dialog for tag removal -->
