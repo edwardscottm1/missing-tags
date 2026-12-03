@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8" />
   <title>Bad Tags</title>
-  <style>
+  <style id="styles">
     main {
       margin-top: 20px;
       background-color: rgba(131, 131, 244, 0.234);
@@ -15,49 +15,52 @@
 
       /* THESE FOR MULTI VIEW */
       /* Style for kyle's view */
-      display: flex;
+      /* display: flex;
       gap: 10px;
-      justify-items: center;
+      justify-items: center; */
 
     }
 
     /* Style for MULTI VIEW */
-    main>div:first-child {
-      /* grid-column: 1; */
-      /* grid-row: 1 / span 10; */
-      /* width: 100%; */
+    /* main>div:first-child {
       flex-grow: 1;
-    }
+    } */
 
     /* Style for MULTI VIEW */
 
-    #right-pane .tags {
+    /* #right-pane .tags {
       resize: vertical;
       overflow-y: scroll;
       height: 0px;
       max-height: fit-content;
       min-height: 0px;
       border: 1px transparent solid;
-      /* transition: height .01s linear; */
-    }
+    } */
 
     /* Style for MULTI VIEW */
-
+    /* 
     #right-pane .table-top-bar {
       height: 50px;
-    }
+    } */
 
     /* Style for MULTI VIEW */
-    #right-pane .section-title {
+    /* #right-pane .section-title {
       cursor: pointer;
-    }
-      /* Style for MULTI VIEW */
-    #right-pane>div {
+    } */
+
+    /* Style for MULTI VIEW */
+    /* #right-pane>div {
       transition: height .5s ease;
-    }
-    
-    #tab-selectors {
+    } */
+
+    /* Style for MULTI VIEW */
+    /* #tab-selectors {
       display: none;
+    } */
+
+    #tab-selectors {
+      display: flex;
+      gap: 5px;
     }
 
     #tab-selectors>input[type="radio"] {
@@ -78,6 +81,7 @@
     }
 
     .tab-section {
+      /* Dipasly none part of tabbed view */
       /* display: none; */
       min-width: 640px;
       /* user-select: none; */
@@ -426,6 +430,7 @@
     }
 
 
+
     #right-pane {
       position: sticky;
       top: 0px;
@@ -434,6 +439,40 @@
       scrollbar-gutter: stable;
       flex-grow: 1;
     }
+
+
+    /* // just need to add this class and do the other fucntion stuff in js we got this lets fing go */
+    .multi-view-transition-divs {
+      transition: height 5s ease
+    }
+
+    .multi-view-section-title {
+      cursor: pointer;
+    }
+
+    .multi-view-top-bar {
+      height: 50px
+    }
+
+    .multi-view-tags {
+      resize: vertical;
+      overflow-y: scroll;
+      height: 0px;
+      max-height: fit-content;
+      min-height: 0px;
+      border: 1px transparent solid;
+    }
+
+    .multi-view-pending-section {
+      flex-grow: 1;
+    }
+
+    .multi-view-main {
+      display: flex;
+      gap: 10px;
+      justify-items: center;
+    }
+
 
     @keyframes minimize {
       100% {
@@ -450,6 +489,30 @@
         height: 60px;
       }
     }
+
+    #theme-buttons-container {
+      border-radius: 5px;
+      border: 1px solid lightsteelblue;
+      background-color: rgb(207, 203, 203);
+      display: flex;
+      align-items: center;
+      margin-left: auto;
+      padding: 2px
+    }
+
+    .theme-buttons {
+      cursor: pointer;
+      margin-block: 5px;
+      height: 100%;
+      border: transparent;
+      transition: background-color .5s ease;
+    }
+
+    .drop-down {
+      transition: rotate .5s ease;
+      display: inline-block;
+      rotate: -90deg;
+    }
   </style>
 </head>
 
@@ -462,8 +525,14 @@
   <p>Review the list below and validate (/tags/word) or or unvalidate them - return a 410 gone result.</p>
   <p><b>Bolded tags are changes not saved yet</b></p>
 
-  <input id="save" disabled style="padding: 5px;cursor:pointer;margin-block: 5px;border-radius: 5px;" type="submit"
-    value="Save Changes">
+  <div style="display:flex;">
+    <input id="save" disabled style="height:33px;padding: 5px;cursor:pointer;margin-block: 5px;border-radius: 5px;"
+      type="submit" value="Save Changes">
+    <div id="theme-buttons-container">
+      <button value="multi-view" class="theme-buttons" style="background-color:#99cdf3;">Multi-View</button>
+      <button value="tab-view" class="theme-buttons">Tab-View</button>
+    </div>
+  </div>
   <main>
     <!-- <div id="tab-selectors">
       <input checked type="radio" name="tabs" id="pending-tab">
@@ -481,7 +550,7 @@
       <input type="radio" name="tabs" id="redirected-tab">
       <label class="tab-labels" for="redirected-tab">Redirected</label>
     </div> -->
-    <div class="tab-section" id="pending-section" style="">
+    <div class="tab-section" id="pending-section">
       <div class="table-top-bar">
         <div class="title-counters">
           <h1 class="section-title">Pending</h1>
@@ -523,7 +592,7 @@
                         </div> -->
       </div>
     </div>
-    <div id="right-pane">
+    <div id="multi-view-pane">
 
       <div class="tab-section" id="tagged-section">
         <div class="table-top-bar resize-observer-watch">

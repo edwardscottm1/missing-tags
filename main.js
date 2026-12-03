@@ -1,10 +1,64 @@
 "use strict";
-/*
-TODO ------------------------
-    Fix naming conventions
-    Possibly do pages for tags? Not sure (do if i need more time)
-    REdo sorting functions, they should be one or more stand alone in a way like the actions
-*/
+// On page load, set the layout
+window.addEventListener("load", setLayoutOnLoad);
+// Function used to set the layout at page load
+function setLayoutOnLoad() {
+    // Look at local storage
+    if (localStorage.getItem("layout") == null) {
+        localStorage.setItem('layout', 'multi-view');
+        localStorage.getItem('layout');
+    }
+    if (localStorage.getItem("layout") == "tab-view") {
+        document.querySelectorAll(".theme-buttons").forEach(((button) => {
+            // console.log(button.value == "tab-view");
+            if (button.value == "tab-view")
+                button.style.backgroundColor = "#99cdf3";
+            else {
+                button.style.backgroundColor = "";
+            }
+        }))
+    }
+    setLayout();
+}
+// Function used to create the tab selectors
+function createTabSelectors() {
+    const selectors = document.createElement("div");
+    selectors.id = "tab-selectors";
+
+    const tabs = [
+        { id: "pending-tab", label: "Pending", checked: true },
+        { id: "tagged-tab", label: "Tagged" },
+        { id: "not-tagged-tab", label: "Not Tagged" },
+        { id: "not-allowed-tab", label: "Not Allowed" },
+        { id: "redirected-tab", label: "Redirected" }
+    ];
+
+    tabs.forEach(({ id, label, checked }) => {
+        const input = document.createElement("input");
+        input.type = "radio";
+        input.name = "tabs";
+        input.id = id;
+        input.checked = Boolean(checked);
+
+        const tabLabel = document.createElement("label");
+        tabLabel.classList.add("tab-labels");
+        tabLabel.htmlFor = id;
+        tabLabel.textContent = label;
+
+        selectors.append(input, tabLabel);
+    });
+
+    return selectors;
+}
+
+//Function used to remove the tab selectors
+function removeTabSelectors() {
+    const tabSelectors = document.querySelector("#tab-selectors");
+    if (!tabSelectors)
+        return;
+    tabSelectors.remove();
+}
+
 // Function used to generate tags on page load
 // Tags array of objects, which section the tags belong to (DOM object), and section name (class/str)
 function generateTags(tags, tagSection, name) {
@@ -272,6 +326,8 @@ function sortTagsByRequest(tableID) {
     // Append back each element to the parent
     tags.forEach(tag => tag.parentElement.appendChild(tag));
 }
+
+
 // Add event listener to sort tags alphabetically
 document.querySelectorAll(".top-bar-actions span:nth-child(1)").forEach(element => element.addEventListener("click", (evnt) => { sortTagsAlphabetically(evnt.target.dataset.section) }));
 // Function used to sort tags by alphabetically option
@@ -407,35 +463,45 @@ function performAction(data) {
                 // Add animation to make to bigger
                 tag.style.animation = "maximize .5s ease 1";
 
+                // Update count of source element
+                updateCountInSection(data.currentParent);
+                // ALso update the selected count, if the tag was selected
+                updatedSelectedCount(data.currentParent);
+
+                // Update count of the destination element
+                updateCountInSection(data.destination);
+
                 // Remove ^ or V from sorting options
                 removeArrowFromOtherSortingAction();
 
-                const currentParent = document.querySelector(`#${data.currentParent}`);
-                const childrenHeight = Array.from(currentParent.children).reduce(
-                    (height, child) => height + child.getBoundingClientRect().height,
-                    0
-                );
-                currentParent.style.maxHeight = `${childrenHeight}px`;
-
+                // Used to make source parent max size change, to ensure user cannot keep making it larger and larger
+                // Only if theme is set to multi-view and not the pending-section
+                if (!data.currentParent.includes("pending")) {
+                    if (localStorage.getItem("layout") == "multi-view") {
+                    const currentParent = document.querySelector(`#${data.currentParent}`);
+                    const childrenHeight = Array.from(currentParent.children).reduce(
+                        (height, child) => height + child.getBoundingClientRect().height,
+                        0
+                    );
+                    currentParent.style.maxHeight = `${childrenHeight}px`;
+                    }
+                }
                 tag.addEventListener("animationend", (evnt) => {
+                    // Used to make source parent max size change, to ensure user cannot keep making it larger and larger
+                    // Only if theme is set to multi-view 
+                    if (localStorage.getItem("layout") == "multi-view") {
                     const destinationParent = document.querySelector(`#${data.destination}`);
                     const destinationChildrenHeight = Array.from(destinationParent.children).reduce(
                         (height, child) => height + child.getBoundingClientRect().height,
                         0
                     );
                     destinationParent.style.maxHeight = `${destinationChildrenHeight}px`;
-    
-                    // Update count of the destination element
-                    updateCountInSection(data.destination);
-                    // Update count of source element
-                    updateCountInSection(data.currentParent);
-                    // ALso update the selected count, if the tag was selected
-                    updatedSelectedCount(data.currentParent);
-                    // If the select all checkbox is check, remove check status
+                    }
                 }, { "once": true });
             }, { "once": true });
 
         });
+        // If the select all checkbox is check, remove check status
         if (document.querySelector(`#${data.currentParent.replace("tags", "section")}`).querySelector(".top-bar-actions input[type=\"checkbox\"]").checked) {
             document.querySelector(`#${data.currentParent.replace("tags", "section")}`).querySelector(".top-bar-actions input[type=\"checkbox\"]").checked = false;
         }
@@ -507,13 +573,14 @@ function addRedirectDialogBoxActions() {
                 inputElement.setAttribute("placeholder", "Category or Link ID");
                 inputElement.setAttribute("disabled", "disabled");
                 inputElement.classList.add("redirected-input");
-                
+
                 inputElement.value = dialogBox.querySelector("input[type=\"text\"]").value;
                 tag.insertBefore(inputElement, tag.querySelector(".request-results"));
-                
+
                 // Add animation to make it small
                 tag.style.animation = "minimize .5s ease 1";
 
+                // After the tag shrinks: recount, do needed styles, append to destination, then do maximize
                 tag.addEventListener("animationend", (evnt) => {
                     // Add bold to show its not saved
                     tag.querySelector(".tag").style.fontWeight = "bold";
@@ -529,39 +596,34 @@ function addRedirectDialogBoxActions() {
                     // Make sure tag is not checked
                     tag.classList.remove("selected");
                     tag.querySelector("input[type=\"checkbox\"]").checked = false;
-
+                    // Update count of source element
+                    updateCountInSection(sourceParent);
+                    // ALso update the selected count, if the tag was selected
+                    updatedSelectedCount(sourceParent);
+                    // Update count of the destination element
+                    updateCountInSection("redirected-tags");
                     for (let actionSpan of tag.querySelector(".actions").children) {
                         actionSpan.style.display = "";
                     }
 
-                    // ADD CHECK HERE IF WE ARE IN OTHER THEME!!!!!!!!!!
                     // Used to make source parent max size change, to ensure user cannot keep making it larger and larger
+                    // Only if theme is set to multi-view and not the pending-section
                     const currentParent = document.querySelector(`#${sourceParent}`);
                     if (!currentParent.id.includes("pending")) {
-                        const childrenHeight = Array.from(currentParent.children).reduce(
-                            (height, child) => height + child.getBoundingClientRect().height,
-                            0
-                        );
-                        currentParent.style.maxHeight = `${childrenHeight}px`;
+                        if (localStorage.getItem("layout") == "multi-view") {
+                            const childrenHeight = Array.from(currentParent.children).reduce((height, child) => height + child.getBoundingClientRect().height,0);
+                            currentParent.style.maxHeight = `${childrenHeight}px`;
+                        }
                     }
-                    
+                    // After it has maximized, set max height for multi-view theme
                     tag.addEventListener("animationend", (evnt) => {
-
-
-                        // ADD CHECK HERE IF WE ARE IN OTHER THEME!!!!!!!!!!
-                        const destinationParent = document.querySelector(`#redirected-tags`);
-                        const destinationChildrenHeight = Array.from(destinationParent.children).reduce(
-                            (height, child) => height + child.getBoundingClientRect().height,
-                            0
-                        );
-                        destinationParent.style.maxHeight = `${destinationChildrenHeight}px`;
-                        
-                        // Update count of source element
-                        updateCountInSection(sourceParent);
-                        // ALso update the selected count, if the tag was selected
-                        updatedSelectedCount(sourceParent);
-                        // Update count of the destination element
-                        updateCountInSection("redirected-tags");
+                        // Used to make source parent max size change, to ensure user cannot keep making it larger and larger
+                        // Only if theme is set to multi-view 
+                        if (localStorage.getItem("layout") == "multi-view") {
+                            const destinationParent = document.querySelector(`#redirected-tags`);
+                            const destinationChildrenHeight = Array.from(destinationParent.children).reduce((height, child) => height + child.getBoundingClientRect().height, 0);
+                            destinationParent.style.maxHeight = `${destinationChildrenHeight}px`;
+                        }
 
                     }, { "once": true });
                 }, { "once": true });
@@ -586,6 +648,7 @@ function addRedirectDialogBoxActions() {
         dialogBox.querySelector("input[type=\"text\"]").value = "";
         dialogBox.close();
     });
+
     // Add close functionality and deselect tags (remove the pending class)
     dialogBox.querySelector("button:last-of-type").addEventListener("click", (evnt) => {
         // Remove text user inputs from the textbox
@@ -680,85 +743,193 @@ saveButton.addEventListener("click", (evnt) => {
 })
 
 
-// ADD CHEKC TOT HIS OR MAKE FUNCTION TO ADD AND REMOVE
-// Code used to ensure user cannot keep resizing the resizable divs. 
-const tagTables = document.querySelectorAll('main>#right-pane .tags');
-// Add ResizeObserver Obj to each table of tags
-tagTables.forEach(tagTable => {
-    new ResizeObserver(() => {
+// Function used to ensure user cannot keep resizing the resizable divs. 
+function addResizeObserverToTagsElements() {
+    const tagTables = document.querySelectorAll('#right-pane .tags');
+    // Add ResizeObserver Obj to each table of tags
+    tagTables.forEach(tagTable => {
+        const observer = new ResizeObserver(() => {
 
-        // If the table has a transition state, exit 
-        if (tagTable.dataset.transition == "true") {
-            return;
-        }
+            // If the table has a transition state, exit 
+            if (tagTable.dataset.transition == "true") {
+                return;
+            }
+            // On resize, sat the divs max height to the scroll height to prevent infinite resizing
+            tagTable.style.maxHeight = `${tagTable.scrollHeight}px`;
+            // If user shrinks it to less than 20, resize the top bar of the table
+            if (tagTable.getClientRects()[0].height < 20) {
+                // Top bar will have the resize-observer-watch class if it can be resized by this
+                if (tagTable.parentElement.querySelector(".resize-observer-watch")) {
+                    tagTable.parentElement.querySelector(".resize-observer-watch").style.height = "50px";
+                    // Rotate drop down arrow
+                    tagTable.parentElement.querySelector(".resize-observer-watch").querySelector(".drop-down").style.rotate = "-90deg";
+                    console.log("TEST");
+                }
+                // Shrink the element too
+                tagTable.style.height = "0px";
+                tagTable.style.resize = "none";
+                
+                
+                // If the div is more than 20, expand the top bar
+            } else {
+                tagTable.style.resize = "vertical";
+                // ONly if the top bar has the needed class
+                if (tagTable.parentElement.querySelector(".resize-observer-watch")) {
+                    tagTable.parentElement.querySelector(".resize-observer-watch").style.height = "128px";
+                }
+            }
+        });
+        observer.observe(tagTable);
+        // Save observer in the element as an attribute to remove later
+        tagTable._observer = observer;
+    });
+}
+// Function used to remove the resize observer object 
+function removeResizeObserverToTagsElements() {
+    const tagTables = document.querySelectorAll('#right-pane .tags');
+    tagTables.forEach(tagTable => {
+        tagTable._observer?.disconnect();
+        delete tagTable._observer;
+    });
+}
+// Function used to expand a section when user clicks the title
+function titleClickEvent(evnt) {
+    // Select the section the title is for
+    const section = evnt.currentTarget.parentElement.parentElement.parentElement.querySelector(".tags");
+    // If height of section is greater than 0, we shrink it
+    if (Number(section.style.height.replace("px", "")) > 0) {
+        // Give it transition state
+        section.dataset.transition = "true";
+        // Remove the class for resize observer for the top bar (so ResizeObserver does not run)
+        evnt.currentTarget.parentElement.parentElement.classList.remove("resize-observer-watch");
+        // console.log(evnt.currentTarget.parentElement.parentElement);
+        // Shrink top bar to 50px
+        evnt.currentTarget.parentElement.parentElement.style.height = "50px";
+        // Add a transition for the section and shrink
+        section.style.transition = "height .5s ease";
+        section.style.height = "0px";
+        // Rotate drop down arrow
+        evnt.currentTarget.querySelector("span").style.rotate = "-90deg";
 
-        // On resize, sat the divs max height to the scroll height to prevent infinite resizing
-        tagTable.style.maxHeight = `${tagTable.scrollHeight}px`;
-        // If user shrinks it to less than 20, resize the top bar of the table
-        if (tagTable.getClientRects()[0].height < 20) {
-            // Top bar will have the resize-observer-watch class if it can be resized by this
-            if (tagTable.parentElement.querySelector(".resize-observer-watch"))
-                tagTable.parentElement.querySelector(".resize-observer-watch").style.height = "50px";
-            // // Shrink the element too
-            tagTable.style.height = "0px";
-            tagTable.style.resize = "none";
-            
-            // If the div is more than 20, expand the top bar
-        } else {
-            tagTable.style.resize = "";
-            // ONly if the top bar has the needed class
-            if (tagTable.parentElement.querySelector(".resize-observer-watch"))
-                tagTable.parentElement.querySelector(".resize-observer-watch").style.height = "128px";
-        }
-    }).observe(tagTable);
-})
+        // Once transition ends: remove transition property, remove transition state, and add back resize observer class
+        section.addEventListener("transitionend", (evnt) => {
+            section.style.transition = "";
+            // console.log(evnt.currentTarget.parentElement.querySelector(".table-top-bar"));
+            evnt.currentTarget.parentElement.querySelector(".table-top-bar").classList.add("resize-observer-watch");
+            section.dataset.transition = "false";
+        }, { once: true });
+    } else {
+        // If the section is minimized...
+        // Remove the class for resize observer for the top bar (so ResizeObserver does not run)
+        evnt.currentTarget.parentElement.parentElement.classList.remove("resize-observer-watch");
+        // Add transition state and increase in size
+        section.dataset.transition = "true";
+        evnt.currentTarget.parentElement.parentElement.style.height = "128px";
+        // Now enlarge the section 
+        section.style.transition = "height .5s ease";
+        section.style.height = "220px";
+        section.style.resize = "";
+
+        // Rotate drop down arrow
+        evnt.currentTarget.querySelector("span").style.rotate = "0deg";
+
+        // Once transition ends: remove transition property, remove transition state, and add back resize observer class
+        section.addEventListener("transitionend", (evnt) => {
+            evnt.currentTarget.parentElement.querySelector(".table-top-bar").classList.add("resize-observer-watch");
+            section.dataset.transition = "false";
+            section.style.transition = "";
+        }, { once: true });
+    }
+}
 
 
 // Add event listener to each section title of the table with tags in the right pane 
 // to expand or shrink them
-document.querySelectorAll("#right-pane .section-title").forEach(title => {
-    // Add title attribute 
-    title.setAttribute("title", "Click to expand or minimize");
-    title.addEventListener("click", (evnt) => {
-        // Select the section the title is for
-        const section = title.parentElement.parentElement.parentElement.querySelector(".tags");
-        // If height of section is greater than 0, we shrink it
-        if (Number(section.style.height.replace("px", "")) > 0) {
-            // Give it transition state
-            section.dataset.transition = "true";
-            // Remove the class for resize observer for the top bar (so ResizeObserver does not run)
-            title.parentElement.parentElement.classList.remove("resize-observer-watch");
-            // Shrink top bar to 50px
-            title.parentElement.parentElement.style.height = "50px";
-            // Add a transition for the section and shrink
-            section.style.transition = "height .5s ease";
-            section.style.height = "0px";
-            // Once transition ends: remove transition property, remove transition state, and add back resize observer class
-            section.addEventListener("transitionend", (evnt) => {
-                section.style.transition = "";
-                title.parentElement.parentElement.classList.add("resize-observer-watch");
-                section.dataset.transition = "false";
-            }, { once: true });
-        } else {
-            // If the section is minimized...
-            // Remove the class for resize observer for the top bar (so ResizeObserver does not run)
-            title.parentElement.parentElement.classList.remove("resize-observer-watch");
-            // Add transition state and increase in size
-            section.dataset.transition = "true";
-            title.parentElement.parentElement.style.height = "128px";
-            // No enlarge the section 
-            section.style.transition = "height .5s ease";
-            section.style.height = "220px";
-            // Once transition ends: remove transition property, remove transition state, and add back resize observer class
-            section.addEventListener("transitionend", (evnt) => {
-                title.parentElement.parentElement.classList.add("resize-observer-watch");
-                section.dataset.transition = "false";
-                section.style.transition = "";
-            }, { once: true });
-        }
-    });
+function addSectionTitleExpandShrink() {
+    document.querySelectorAll("#right-pane .section-title").forEach(title => {
+        title.classList.add("multi-view-section-title");
 
+        title.setAttribute("title", "Click to expand or minimize");
+        title.addEventListener("click", titleClickEvent);
+
+        const dropDownElement = document.createElement("span");
+        dropDownElement.innerHTML = "&#x25BC;";
+        dropDownElement.classList.add("drop-down");
+        title.prepend(dropDownElement);
+
+    });
+}
+// Function to remove shrink expand functionality for each section
+function removeSectionTitleExpandShrink() {
+    document.querySelectorAll("#multi-view-pane .section-title").forEach(title => {
+        title.classList.remove("multi-view-section-title");
+        title.parentElement.parentElement.style.height = "";
+        // console.log(title.parentElement.parentElement.style.height);
+        title.removeAttribute("title");
+        title.removeEventListener('click', titleClickEvent);
+        title.querySelector("span").remove();
+    });
+}
+// Function used make one button selected on click
+document.querySelectorAll(".theme-buttons").forEach((button) => {
+    button.addEventListener("click", (evnt) => {
+        // Save to local storage which option user selects
+        localStorage.setItem("layout", evnt.target.value);
+        // Give background to show its selected
+        evnt.target.style.backgroundColor = "#99cdf3";
+        // Make other button have no background color
+        const otherButton = evnt.target.previousElementSibling ?? evnt.target.nextElementSibling;
+        otherButton.style.backgroundColor = "";
+        // Then set layout
+        setLayout();
+    })
 });
 
-
-
+// Function used to set the layout
+function setLayout() {
+    // Multi View
+    if (localStorage.getItem("layout") == "multi-view") {
+        // Remove tab selectors
+        removeTabSelectors();
+        // Adjust display styles used for tab selectors to show each section
+        for (const rule of document.querySelector("#styles").sheet.cssRules) {
+            if (rule.selectorText == ".tab-section") {
+                // console.log(rule);
+                rule.style.setProperty("display", "");
+            }
+        }
+        // Add needed classes, event listeners and resizeObservers needed for the theme
+        document.querySelector("main").classList.add("multi-view-main");
+        document.querySelector("#pending-section").classList.add("multi-view-pending-section");
+        document.querySelector("#multi-view-pane").id = "right-pane";
+        document.querySelectorAll("#right-pane .tags").forEach((element) => element.classList.add("multi-view-tags"));
+        document.querySelectorAll("#right-pane .table-top-bar").forEach((element) => element.classList.add("multi-view-top-bar"));
+        addSectionTitleExpandShrink();
+        document.querySelectorAll("#right-pane>div").forEach((element) => element.classList.add("multi-view-transition-divs"));
+        addResizeObserverToTagsElements();
+        
+    // For tab view
+    } else {
+        // Remove resize observer
+        removeResizeObserverToTagsElements();
+        // Create tab selectors
+        document.querySelector("main").prepend(createTabSelectors());
+        // Adjust display styles used for tab selectors
+        for (const rule of document.querySelector("#styles").sheet.cssRules) {
+            if (rule.selectorText == ".tab-section") {
+                // console.log(rule);
+                rule.style.setProperty("display", "none");
+            }
+        }
+        // Remove needed classes, and event listeners needed for the multi-view layout
+        document.querySelector("main").classList.remove("multi-view-main");
+        document.querySelector("#pending-section").classList.remove("multi-view-pending-section");
+        if (document.querySelector("#right-pane")) {
+            document.querySelector("#right-pane").id = "multi-view-pane";
+        }
+        document.querySelectorAll("#multi-view-pane .tags").forEach((element) => element.classList.remove("multi-view-tags"));
+        document.querySelectorAll("#multi-view-pane .table-top-bar").forEach((element) => element.classList.remove("multi-view-top-bar"));
+        removeSectionTitleExpandShrink();
+        document.querySelectorAll("#multi-view-pane>div").forEach((element) => element.classList.add("multi-view-transition-divs"));
+    }
+}
