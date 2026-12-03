@@ -11,52 +11,7 @@
       min-height: 300px;
       border-radius: 5px;
       padding: 10px;
-
-
-      /* THESE FOR MULTI VIEW */
-      /* Style for kyle's view */
-      /* display: flex;
-      gap: 10px;
-      justify-items: center; */
-
     }
-
-    /* Style for MULTI VIEW */
-    /* main>div:first-child {
-      flex-grow: 1;
-    } */
-
-    /* Style for MULTI VIEW */
-
-    /* #right-pane .tags {
-      resize: vertical;
-      overflow-y: scroll;
-      height: 0px;
-      max-height: fit-content;
-      min-height: 0px;
-      border: 1px transparent solid;
-    } */
-
-    /* Style for MULTI VIEW */
-    /* 
-    #right-pane .table-top-bar {
-      height: 50px;
-    } */
-
-    /* Style for MULTI VIEW */
-    /* #right-pane .section-title {
-      cursor: pointer;
-    } */
-
-    /* Style for MULTI VIEW */
-    /* #right-pane>div {
-      transition: height .5s ease;
-    } */
-
-    /* Style for MULTI VIEW */
-    /* #tab-selectors {
-      display: none;
-    } */
 
     #tab-selectors {
       display: flex;
@@ -81,16 +36,11 @@
     }
 
     .tab-section {
-      /* Dipasly none part of tabbed view */
-      /* display: none; */
       min-width: 640px;
-      /* user-select: none; */
       margin-top: 15px;
-      /* overflow: auto; */
-      /* position: relative; */
-      /* resize: both; */
     }
 
+    /* Used for tab view, when user selects a tab, the appropriate section appears */
     body:has(#pending-tab:checked) #pending-section,
     body:has(#tagged-tab:checked) #tagged-section,
     body:has(#not-tagged-tab:checked) #not-tagged-section,
@@ -99,7 +49,7 @@
       display: block !important;
     }
 
-    /* 1. Default disabled state */
+    /* 1. Default disabled state for apply button */
     #bulk-actions-pending-apply,
     #bulk-actions-tagged-apply,
     #bulk-actions-not-tagged-apply,
@@ -111,7 +61,7 @@
       transition: all .5s ease;
     }
 
-    /* 2. Enabled state (overrides default when at least 1 box is checked AND an action is picked) */
+    /* 2. Enabled state (overrides default when at least 1 tag is selected/checked AND an action is picked) */
     #pending-section:has(.tag-in-focus input[type="checkbox"]:checked) #bulk-actions-pending:has(option:checked:not([value=""])) #bulk-actions-pending-apply,
     #tagged-section:has(.tag-in-focus input[type="checkbox"]:checked) #bulk-actions-tagged:has(option:checked:not([value=""])) #bulk-actions-tagged-apply,
     #not-tagged-section:has(.tag-in-focus input[type="checkbox"]:checked) #bulk-actions-not-tagged:has(option:checked:not([value=""])) #bulk-actions-not-tagged-apply,
@@ -138,10 +88,6 @@
 
     .selected {
       background-color: rgb(215, 215, 219) !important;
-    }
-
-    .pendingRemoval {
-      background-color: crimson !important;
     }
 
     .table-top-bar {
@@ -198,6 +144,7 @@
       padding-right: 1px;
     }
 
+    /* Used to make check box change styles on hover of a tag */
     .tag-in-focus:hover input[type="checkbox"]:not(:checked),
     .tag-in-focus-redirected:hover input[type="checkbox"]:not(:checked),
     .table-top-bar:has(label:hover) input[type="checkbox"]:not(:checked) {
@@ -206,7 +153,6 @@
       background-image: radial-gradient(white, rgb(237, 232, 232));
       border: #000 1px dashed;
       border-radius: 3px;
-
     }
 
     .tag-in-focus-redirected {
@@ -263,7 +209,6 @@
       font-size: 25px;
     }
 
-
     .redirected-input {
       margin-block: auto;
       font-size: 14px;
@@ -290,7 +235,6 @@
           #d3e399 10px,
           #77757c40 10px,
           #77757c40 20px) !important;
-
     }
 
     .delete-pending {
@@ -299,7 +243,6 @@
           #e39999 10px,
           #77757c40 10px,
           #77757c40 20px) !important;
-
     }
 
     .delete-pending,
@@ -315,7 +258,6 @@
         background-position: left;
       }
     }
-
 
     .bulk-actions {
       margin-block: 5px;
@@ -359,7 +301,8 @@
       margin-bottom: 5px;
     }
 
-
+    /* Used for the button in the redirect dialog box */
+    /* Makes button to redirect selectable once user enters a value into the textbox */
     #dialog-redirection:has(#dialog-redirect-input:placeholder-shown) #dialog-redirect-confirm {
       opacity: .5;
       pointer-events: none;
@@ -415,7 +358,6 @@
       margin: 0;
       margin-left: 5px;
       width: fit-content;
-      /* user-select: none; */
     }
 
     .section-title::selection {
@@ -428,51 +370,6 @@
       align-self: center;
       flex-grow: 1;
     }
-
-
-
-    #right-pane {
-      position: sticky;
-      top: 0px;
-      height: 90vh;
-      overflow-y: auto;
-      scrollbar-gutter: stable;
-      flex-grow: 1;
-    }
-
-
-    /* // just need to add this class and do the other fucntion stuff in js we got this lets fing go */
-    .multi-view-transition-divs {
-      transition: height 5s ease
-    }
-
-    .multi-view-section-title {
-      cursor: pointer;
-    }
-
-    .multi-view-top-bar {
-      height: 50px
-    }
-
-    .multi-view-tags {
-      resize: vertical;
-      overflow-y: scroll;
-      height: 0px;
-      max-height: fit-content;
-      min-height: 0px;
-      border: 1px transparent solid;
-    }
-
-    .multi-view-pending-section {
-      flex-grow: 1;
-    }
-
-    .multi-view-main {
-      display: flex;
-      gap: 10px;
-      justify-items: center;
-    }
-
 
     @keyframes minimize {
       100% {
@@ -508,6 +405,47 @@
       transition: background-color .5s ease;
     }
 
+    /* Following styles used for multi-view */
+    #right-pane {
+      position: sticky;
+      top: 0px;
+      height: 90vh;
+      overflow-y: auto;
+      scrollbar-gutter: stable;
+      flex-grow: 1;
+    }
+
+    .multi-view-transition-divs {
+      transition: height 5s ease
+    }
+
+    .multi-view-section-title {
+      cursor: pointer;
+    }
+
+    .multi-view-top-bar {
+      height: 50px
+    }
+
+    .multi-view-tags {
+      resize: vertical;
+      overflow-y: scroll;
+      height: 0px;
+      max-height: fit-content;
+      min-height: 0px;
+      border: 1px transparent solid;
+    }
+
+    .multi-view-pending-section {
+      flex-grow: 1;
+    }
+
+    .multi-view-main {
+      display: flex;
+      gap: 10px;
+      justify-items: center;
+    }
+
     .drop-down {
       transition: rotate .5s ease;
       display: inline-block;
@@ -515,7 +453,6 @@
     }
   </style>
 </head>
-
 <body>
 
   <h2>Missing Files for Targeted Keywords</h2>
@@ -534,22 +471,6 @@
     </div>
   </div>
   <main>
-    <!-- <div id="tab-selectors">
-      <input checked type="radio" name="tabs" id="pending-tab">
-      <label class="tab-labels" for="pending-tab">Pending</label>
-
-      <input type="radio" name="tabs" id="tagged-tab">
-      <label class="tab-labels" for="tagged-tab">Tagged</label>
-
-      <input type="radio" name="tabs" id="not-tagged-tab">
-      <label class="tab-labels" for="not-tagged-tab">Not Tagged</label>
-
-      <input type="radio" name="tabs" id="not-allowed-tab">
-      <label class="tab-labels" for="not-allowed-tab">Not Allowed</label>
-
-      <input type="radio" name="tabs" id="redirected-tab">
-      <label class="tab-labels" for="redirected-tab">Redirected</label>
-    </div> -->
     <div class="tab-section" id="pending-section">
       <div class="table-top-bar">
         <div class="title-counters">
@@ -581,15 +502,6 @@
         </div>
       </div>
       <div id="pending-tags" class="tags">
-        <!-- <div class="tag-in-focus">
-                            <input type="checkbox">
-                            <p class="tag">Word</p>
-                            <input type="text" placeholder="Category or Link ID" class="redirected-input">
-                            <p class="request-results" title="# of Request / # of Results"><span>4 / 3</span></p>
-                            <p class="actions"><span>Tagged</span> | <span>Not Tagged</span> | <span>Not Allowed</span> | <span>Redirect</span> | <span>Delete</span></p> <p title="Date Discovered"style="text-align: right;">11/24/26</p>
-                            <div style="display: inline; width: 100%;">
-                            </div>
-                        </div> -->
       </div>
     </div>
     <div id="multi-view-pane">
@@ -625,12 +537,6 @@
           </div>
         </div>
         <div id="tagged-tags" class="tags">
-          <!-- <div class="tag-in-focus">
-                            <input type="checkbox">
-                            <p class="tag">Word</p>
-                            <p class="request-results" title="# of Request / # of Results"><span>4 / 3</span></p>
-                            <p class="actions"><span>Tagged</span> | <span>Not Tagged</span> | <span>Not Allowed</span> | <span>Redirect</span> | <span>Delete</span></p>
-                        </div> -->
         </div>
       </div>
 
@@ -667,12 +573,6 @@
           </div>
         </div>
         <div id="not-tagged-tags" class="tags">
-          <!-- <div class="tag-in-focus">
-                            <input type="checkbox">
-                            <p class="tag">Word</p>
-                            <p class="request-results" title="# of Request / # of Results"><span>4 / 3</span></p>
-                            <p class="actions"><span>Tagged</span> | <span>Not Tagged</span> | <span>Not Allowed</span> | <span>Redirect</span> | <span>Delete</span></p>
-                        </div> -->
         </div>
       </div>
 
@@ -710,12 +610,6 @@
           </div>
         </div>
         <div id="not-allowed-tags" class="tags">
-          <!-- <div class="tag-in-focus">
-                            <input type="checkbox">
-                            <p class="tag">Word</p>
-                            <p class="request-results" title="# of Request / # of Results"><span>4 / 3</span></p>
-                            <p class="actions"><span>Tagged</span> | <span>Not Tagged</span> | <span>Not Allowed</span> | <span>Redirect</span> | <span>Delete</span></p>
-                        </div> -->
         </div>
       </div>
 
@@ -752,17 +646,11 @@
           </div>
         </div>
         <div id="redirected-tags" class="tags">
-          <!-- <div class="tag-in-focus">
-                            <input type="checkbox">
-                            <p class="tag">Word</p>
-                            <p class="request-results" title="# of Request / # of Results"><span>4 / 3</span></p>
-                            <p class="actions"><span>Tagged</span> | <span>Not Tagged</span> | <span>Not Allowed</span> | <span>Redirect</span> | <span>Delete</span></p>
-                        </div> -->
         </div>
       </div>
     </div>
   </main>
-  <!-- Dialog for tag removal -->
+  <!-- Dialog box for removal -->
   <dialog id="dialog-remove">
     <h2>Confirm Deletion </h2>
     <p style="color:red" id="delete-dialog-tags"></p>
@@ -771,7 +659,7 @@
       <button id="" style="width:30%;">Cancel</button>
     </div>
   </dialog>
-
+<!-- Dialog box for redirection -->
   <dialog id="dialog-redirection">
     <h2>Confirm Redirection</h2>
     <p id="redirect-dialog-tags"></p>
@@ -787,5 +675,4 @@
   <script src="data.js"></script>
   <script src="main.js"></script>
 </body>
-
 </html>

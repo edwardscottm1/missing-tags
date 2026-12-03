@@ -1,16 +1,63 @@
 "use strict";
-// On page load, set the layout
-window.addEventListener("load", setLayoutOnLoad);
+
+function main() {
+    // On page load, set the layout
+    window.addEventListener("load", setLayoutOnLoad);
+
+    // Generate the tags
+    generateTags(tagsToReview, document.querySelector("#pending-section"), "pending");
+    generateTags(tagsValidated, document.querySelector("#tagged-section"), "tagged");
+    generateTags(tagsUntagged, document.querySelector("#not-tagged-section"), "not-tagged");
+    generateTags(tagsRedirected, document.querySelector("#redirected-section"), "redirected");
+    generateTags(tagsBad, document.querySelector("#not-allowed-section"), "not-allowed");
+
+    makeTagsSelectable();
+    selectAllEvent(document.querySelectorAll(".top-bar-actions input[type=\"checkbox\"]"));
+
+    document.querySelectorAll(".top-bar-actions span:nth-child(4)").forEach(element => element.addEventListener("click", (evnt) => { sortTagsByDate(evnt.target.dataset.section); }));
+    document.querySelectorAll(".top-bar-actions span:nth-child(3)").forEach(element => element.addEventListener("click", (evnt) => { sortTagsByResults(evnt.target.dataset.section); }));
+    document.querySelectorAll(".top-bar-actions span:nth-child(2)").forEach(element => element.addEventListener("click", (evnt) => { sortTagsByRequest(evnt.target.dataset.section) }));
+    document.querySelectorAll(".top-bar-actions span:nth-child(1)").forEach(element => element.addEventListener("click", (evnt) => { sortTagsAlphabetically(evnt.target.dataset.section) }));
+
+    individualActionFunctionality();
+    bulkActionFunctionality();
+    addRedirectDialogBoxActions();
+    addDeleteDialogBoxActions();
+
+    // Add functionality for the save button
+    const saveButton = document.querySelector("#save");
+    saveButton.addEventListener("click", (evnt) => {
+        alert("Real implementation will cause reload. This is here for fun :)");
+    });
+
+    // Make one theme button selected on click
+    document.querySelectorAll(".theme-buttons").forEach((button) => {
+        button.addEventListener("click", (evnt) => {
+            if (localStorage.getItem("layout") !== evnt.target.value) {
+                // Save to local storage which option user selects
+                localStorage.setItem("layout", evnt.target.value);
+                // Give background to show its selected
+                evnt.target.style.backgroundColor = "#99cdf3";
+                // Make other button have no background color
+                const otherButton = evnt.target.previousElementSibling ?? evnt.target.nextElementSibling;
+                otherButton.style.backgroundColor = "";
+                // Then set layout
+                setLayout();
+            }
+        });
+    });
+}
+
 // Function used to set the layout at page load
 function setLayoutOnLoad() {
-    // Look at local storage
+    // If theme not set in local storage, default to multi view
     if (localStorage.getItem("layout") == null) {
         localStorage.setItem('layout', 'multi-view');
         localStorage.getItem('layout');
     }
+    // If tab view, change colors of theme buttons
     if (localStorage.getItem("layout") == "tab-view") {
         document.querySelectorAll(".theme-buttons").forEach(((button) => {
-            // console.log(button.value == "tab-view");
             if (button.value == "tab-view")
                 button.style.backgroundColor = "#99cdf3";
             else {
@@ -18,13 +65,15 @@ function setLayoutOnLoad() {
             }
         }))
     }
+    // Set layout
     setLayout();
 }
-// Function used to create the tab selectors
+// Function used to create the tab selectors, used in tab-view layout
 function createTabSelectors() {
+    // Create div
     const selectors = document.createElement("div");
     selectors.id = "tab-selectors";
-
+    // Object/hash of tags with corresponding IDs
     const tabs = [
         { id: "pending-tab", label: "Pending", checked: true },
         { id: "tagged-tab", label: "Tagged" },
@@ -33,6 +82,7 @@ function createTabSelectors() {
         { id: "redirected-tab", label: "Redirected" }
     ];
 
+    // Create button, and label for each tag
     tabs.forEach(({ id, label, checked }) => {
         const input = document.createElement("input");
         input.type = "radio";
@@ -47,8 +97,8 @@ function createTabSelectors() {
 
         selectors.append(input, tabLabel);
     });
-
-    return selectors;
+    // Prepend to main
+    document.querySelector("main").prepend(selectors);
 }
 
 //Function used to remove the tab selectors
@@ -94,6 +144,7 @@ function generateTags(tags, tagSection, name) {
         dateElement.setAttribute("title", "Date Discovered");
         dateElement.classList.add("date");
 
+        // Convert date of discovery to int to be comparable
         const [month, day, year] = tag.discoveryDate.split("/").map(Number);
         containerDiv.dataset.discoveryDate = new Date(2000 + year, month - 1, day).getTime();
         // Based on where the tag goes, it gets certain actions to it
@@ -134,14 +185,6 @@ function generateTags(tags, tagSection, name) {
     // Set the count element to the amount of children in the x-tags element
     tagSection.querySelector(`#${name}-tags-count`).innerHTML = tagSection.querySelector(`#${name}-tags`).children.length;
 }
-// Generate the tags
-generateTags(tagsToReview, document.querySelector("#pending-section"), "pending");
-generateTags(tagsValidated, document.querySelector("#tagged-section"), "tagged");
-generateTags(tagsUntagged, document.querySelector("#not-tagged-section"), "not-tagged");
-generateTags(tagsRedirected, document.querySelector("#redirected-section"), "redirected");
-generateTags(tagsBad, document.querySelector("#not-allowed-section"), "not-allowed");
-makeTagsSelectable();
-
 // Event listener for tags, makes them be selectable
 function makeTagsSelectable() {
     // select all tags, maybe move to where we make the tags?
@@ -162,12 +205,10 @@ function makeTagsSelectable() {
             evnt.currentTarget.classList.add("selected");
         }
         // Update the selected count at the top of the section
-        // console.log(tag.parentElement.id)
         updatedSelectedCount(tag.parentElement.id);
     }));
 }
 
-selectAllEvent(document.querySelectorAll(".top-bar-actions input[type=\"checkbox\"]"));
 // Function used to make select all button select all
 function selectAllEvent(checkboxes) {
     checkboxes.forEach(checkbox => {
@@ -218,11 +259,11 @@ function updatedSelectedCount(table) {
 function updateCountInSection(table) {
     document.querySelector(`#${table}-count`).innerHTML = document.querySelector(`#${table}`).children.length;
 }
-document.querySelectorAll(".top-bar-actions span:nth-child(4)").forEach(element => element.addEventListener("click", (evnt) => { sortTagsByDate(evnt.target.dataset.section); }));
+// Function used to sort tags by date
 function sortTagsByDate(tableID) {
     const table = document.querySelector(`#${tableID}`);
     const sortingActionButton = table.querySelector(".top-bar-actions span:nth-child(4)")
-    // console.log(sortingActionButton);
+
 
     // Get associated tags and convert HTML object to Array to be sortable
     const tags = Array.from(table.querySelectorAll(".tag-in-focus, .tag-in-focus-redirected"));
@@ -243,7 +284,6 @@ function sortTagsByDate(tableID) {
         tags.sort((a, b) => {
             const valueA = parseFloat(a.dataset.discoveryDate);
             const valueB = parseFloat(b.dataset.discoveryDate);
-            // console.log(valueA, valueB);
             return valueA - valueB;
         })
         sortingActionButton.innerHTML = "^ Sort by Discovery Date";
@@ -254,7 +294,6 @@ function sortTagsByDate(tableID) {
 }
 
 // Add event listeners to the sort by results tag
-document.querySelectorAll(".top-bar-actions span:nth-child(3)").forEach(element => element.addEventListener("click", (evnt) => { sortTagsByResults(evnt.target.dataset.section); }));
 // Function used to sort tags by results
 function sortTagsByResults(tableID) {
     const table = document.querySelector(`#${tableID}`);
@@ -279,7 +318,6 @@ function sortTagsByResults(tableID) {
         tags.sort((a, b) => {
             const valueA = parseFloat(a.dataset.resultsCount);
             const valueB = parseFloat(b.dataset.resultsCount);
-            // console.log(valueA, valueB);
             return valueA - valueB;
         })
         sortingActionButton.innerHTML = "^ Sort by Results";
@@ -291,7 +329,6 @@ function sortTagsByResults(tableID) {
 
 
 // Add event listeners to the sort by requests tag
-document.querySelectorAll(".top-bar-actions span:nth-child(2)").forEach(element => element.addEventListener("click", (evnt) => { sortTagsByRequest(evnt.target.dataset.section) }));
 // Function used to sort tags by requested option
 function sortTagsByRequest(tableID) {
     // Select all button associated with sort by requested
@@ -299,7 +336,6 @@ function sortTagsByRequest(tableID) {
     const sortingActionButton = table.querySelector(".top-bar-actions span:nth-child(2)")
     // Get all the tags in the same div as the action button and convert into an array to be sortable
     const tags = Array.from(table.querySelectorAll(".tag-in-focus, .tag-in-focus-redirected"));
-    // console.log(tags);
     // Remove ^ or V from other options
     removeArrowFromOtherSortingAction();
     // SOrt descending
@@ -307,7 +343,6 @@ function sortTagsByRequest(tableID) {
         tags.sort((a, b) => {
             const valueA = parseFloat(a.dataset.requestCount);
             const valueB = parseFloat(b.dataset.requestCount);
-            // console.log(valueA, valueB);
             return valueB - valueA;
         })
         sortingActionButton.dataset.sortedReqAscending = false;
@@ -317,7 +352,6 @@ function sortTagsByRequest(tableID) {
         tags.sort((a, b) => {
             const valueA = parseFloat(a.dataset.requestCount);
             const valueB = parseFloat(b.dataset.requestCount);
-            // console.log(valueA, valueB);
             return valueA - valueB;
         })
         sortingActionButton.innerHTML = "^ Sort by Requested";
@@ -329,13 +363,11 @@ function sortTagsByRequest(tableID) {
 
 
 // Add event listener to sort tags alphabetically
-document.querySelectorAll(".top-bar-actions span:nth-child(1)").forEach(element => element.addEventListener("click", (evnt) => { sortTagsAlphabetically(evnt.target.dataset.section) }));
 // Function used to sort tags by alphabetically option
 function sortTagsAlphabetically(tableID, movingTag = false) {
     // Select table and the button used to sort
     const table = document.querySelector(`#${tableID}`);
     const sortingActionButton = table.querySelector(".top-bar-actions span:nth-child(1)")
-    // console.log("Sort by Alphabetical");
 
     // Get associated tags and convert to array
     const tags = Array.from(table.querySelectorAll(".tag-in-focus, .tag-in-focus-redirected"));
@@ -347,7 +379,6 @@ function sortTagsAlphabetically(tableID, movingTag = false) {
         tags.sort((a, b) => {
             const valueA = a.querySelector(".tag").innerHTML;
             const valueB = b.querySelector(".tag").innerHTML;
-            // console.log(test);
             return valueA.localeCompare(valueB);
         })
         // SOrt descending
@@ -391,10 +422,8 @@ function removeArrowFromOtherSortingAction() {
 
 // Function that adds functionality to individual action buttons
 // It creates an object of data used by the performAction function in order to organize the tags
-individualActionFunctionality();
 function individualActionFunctionality() {
     const actionSpanTags = document.querySelectorAll(".actions span:nth-child(odd");
-    // console.log(actionSpanTags);
     actionSpanTags.forEach(action => {
         action.addEventListener("click", (evnt) => {
             let data = {
@@ -408,7 +437,6 @@ function individualActionFunctionality() {
     });
 }
 
-bulkActionFunctionality();
 // Function to do add bulk action functionality
 function bulkActionFunctionality() {
     const buttons = document.querySelectorAll(".bulk-actions-button");
@@ -543,7 +571,6 @@ function performAction(data) {
     }
 }
 
-addRedirectDialogBoxActions();
 function addRedirectDialogBoxActions() {
     // Submit button
     const dialogBox = document.querySelector("#dialog-redirection");
@@ -666,7 +693,6 @@ function addRedirectDialogBoxActions() {
 }
 // Function used to add event listeners for the delete dialog box
 //  Used when user wants to delete tags
-addDeleteDialogBoxActions();
 function addDeleteDialogBoxActions() {
     const dialogBox = document.querySelector("#dialog-remove");
     // Delete button
@@ -736,13 +762,6 @@ function showStatusThenHide(count, destination) {
 }
 
 
-// Add "functionality" for the save button 
-const saveButton = document.querySelector("#save");
-saveButton.addEventListener("click", (evnt) => {
-    alert("Real implementation will cause reload. This is here for fun :)");
-})
-
-
 // Function used to ensure user cannot keep resizing the resizable divs. 
 function addResizeObserverToTagsElements() {
     const tagTables = document.querySelectorAll('#right-pane .tags');
@@ -763,7 +782,6 @@ function addResizeObserverToTagsElements() {
                     tagTable.parentElement.querySelector(".resize-observer-watch").style.height = "50px";
                     // Rotate drop down arrow
                     tagTable.parentElement.querySelector(".resize-observer-watch").querySelector(".drop-down").style.rotate = "-90deg";
-                    // console.log("TEST");
                 }
                 // Shrink the element too
                 tagTable.style.height = "0px";
@@ -802,7 +820,6 @@ function titleClickEvent(evnt) {
         section.dataset.transition = "true";
         // Remove the class for resize observer for the top bar (so ResizeObserver does not run)
         evnt.currentTarget.parentElement.parentElement.classList.remove("resize-observer-watch");
-        // console.log(evnt.currentTarget.parentElement.parentElement);
         // Shrink top bar to 50px
         evnt.currentTarget.parentElement.parentElement.style.height = "50px";
         // Add a transition for the section and shrink
@@ -814,7 +831,6 @@ function titleClickEvent(evnt) {
         // Once transition ends: remove transition property, remove transition state, and add back resize observer class
         section.addEventListener("transitionend", (evnt) => {
             section.style.transition = "";
-            // console.log(evnt.currentTarget.parentElement.querySelector(".table-top-bar"));
             evnt.currentTarget.parentElement.querySelector(".table-top-bar").classList.add("resize-observer-watch");
             section.dataset.transition = "false";
         }, { once: true });
@@ -864,29 +880,11 @@ function removeSectionTitleExpandShrink() {
     document.querySelectorAll("#multi-view-pane .section-title").forEach(title => {
         title.classList.remove("multi-view-section-title");
         title.parentElement.parentElement.style.height = "";
-        // console.log(title.parentElement.parentElement.style.height);
         title.removeAttribute("title");
         title.removeEventListener('click', titleClickEvent);
         title.querySelector("span").remove();
     });
 }
-// Function used make one button selected on click
-document.querySelectorAll(".theme-buttons").forEach((button) => {
-    button.addEventListener("click", (evnt) => {
-        if (localStorage.getItem("layout") !== evnt.target.value) {
-            // Save to local storage which option user selects
-            localStorage.setItem("layout", evnt.target.value);
-            // Give background to show its selected
-            evnt.target.style.backgroundColor = "#99cdf3";
-            // Make other button have no background color
-            const otherButton = evnt.target.previousElementSibling ?? evnt.target.nextElementSibling;
-            otherButton.style.backgroundColor = "";
-            // Then set layout
-            setLayout();
-        }
-    })
-});
-
 // Function used to set the layout
 function setLayout() {
     // Multi View
@@ -896,10 +894,10 @@ function setLayout() {
         // Adjust display styles used for tab selectors to show each section
         for (const rule of document.querySelector("#styles").sheet.cssRules) {
             if (rule.selectorText == ".tab-section") {
-                // console.log(rule);
                 rule.style.setProperty("display", "");
             }
         }
+
         // Add needed classes, event listeners and resizeObservers needed for the theme
         document.querySelector("main").classList.add("multi-view-main");
         document.querySelector("#pending-section").classList.add("multi-view-pending-section");
@@ -915,11 +913,10 @@ function setLayout() {
         // Remove resize observer
         removeResizeObserverToTagsElements();
         // Create tab selectors
-        document.querySelector("main").prepend(createTabSelectors());
+        createTabSelectors();
         // Adjust display styles used for tab selectors
         for (const rule of document.querySelector("#styles").sheet.cssRules) {
             if (rule.selectorText == ".tab-section") {
-                // console.log(rule);
                 rule.style.setProperty("display", "none");
             }
         }
@@ -935,3 +932,5 @@ function setLayout() {
         document.querySelectorAll("#multi-view-pane>div").forEach((element) => element.classList.add("multi-view-transition-divs"));
     }
 }
+
+main();
