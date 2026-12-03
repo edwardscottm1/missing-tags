@@ -222,7 +222,7 @@ document.querySelectorAll(".top-bar-actions span:nth-child(4)").forEach(element 
 function sortTagsByDate(tableID) {
     const table = document.querySelector(`#${tableID}`);
     const sortingActionButton = table.querySelector(".top-bar-actions span:nth-child(4)")
-    console.log(sortingActionButton);
+    // console.log(sortingActionButton);
 
     // Get associated tags and convert HTML object to Array to be sortable
     const tags = Array.from(table.querySelectorAll(".tag-in-focus, .tag-in-focus-redirected"));
@@ -299,7 +299,7 @@ function sortTagsByRequest(tableID) {
     const sortingActionButton = table.querySelector(".top-bar-actions span:nth-child(2)")
     // Get all the tags in the same div as the action button and convert into an array to be sortable
     const tags = Array.from(table.querySelectorAll(".tag-in-focus, .tag-in-focus-redirected"));
-    console.log(tags);
+    // console.log(tags);
     // Remove ^ or V from other options
     removeArrowFromOtherSortingAction();
     // SOrt descending
@@ -335,7 +335,7 @@ function sortTagsAlphabetically(tableID, movingTag = false) {
     // Select table and the button used to sort
     const table = document.querySelector(`#${tableID}`);
     const sortingActionButton = table.querySelector(".top-bar-actions span:nth-child(1)")
-    console.log("Sort by Alphabetical");
+    // console.log("Sort by Alphabetical");
 
     // Get associated tags and convert to array
     const tags = Array.from(table.querySelectorAll(".tag-in-focus, .tag-in-focus-redirected"));
@@ -763,7 +763,7 @@ function addResizeObserverToTagsElements() {
                     tagTable.parentElement.querySelector(".resize-observer-watch").style.height = "50px";
                     // Rotate drop down arrow
                     tagTable.parentElement.querySelector(".resize-observer-watch").querySelector(".drop-down").style.rotate = "-90deg";
-                    console.log("TEST");
+                    // console.log("TEST");
                 }
                 // Shrink the element too
                 tagTable.style.height = "0px";
