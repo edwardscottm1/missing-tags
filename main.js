@@ -18,6 +18,7 @@ function generateTags(tags, tagSection, name) {
         const tagPElement = document.createElement("p");
         tagPElement.classList.add("tag");
         tagPElement.innerHTML = tag.tag;
+        tagPElement.setAttribute("title", tag.tag);
         // Create element to hold tag request and results info
         const requestResultsElement = document.createElement("p");
         requestResultsElement.classList.add("request-results");
@@ -395,20 +396,46 @@ function performAction(data) {
                 tag.classList.remove("tag-in-focus-redirected");
                 tag.classList.add("tag-in-focus");
             }
-            // Now append the tag to the destination
-            document.querySelector(`#${data.destination}`).prepend(tag);
-            tag.querySelector(".tag").style.fontWeight = "bold";
+            // Add animation to make it small
+            tag.style.animation = "minimize .5s ease 1";
 
-            // Remove ^ or V from sorting options
-            removeArrowFromOtherSortingAction();
+            tag.addEventListener("animationend", (evnt) => {
+                // Now append the tag to the destination
+                document.querySelector(`#${data.destination}`).prepend(tag);
+                // Add bold to show its not saved
+                tag.querySelector(".tag").style.fontWeight = "bold";
+                // Add animation to make to bigger
+                tag.style.animation = "maximize .5s ease 1";
+
+                // Remove ^ or V from sorting options
+                removeArrowFromOtherSortingAction();
+
+                const currentParent = document.querySelector(`#${data.currentParent}`);
+                const childrenHeight = Array.from(currentParent.children).reduce(
+                    (height, child) => height + child.getBoundingClientRect().height,
+                    0
+                );
+                currentParent.style.maxHeight = `${childrenHeight}px`;
+
+                tag.addEventListener("animationend", (evnt) => {
+                    const destinationParent = document.querySelector(`#${data.destination}`);
+                    const destinationChildrenHeight = Array.from(destinationParent.children).reduce(
+                        (height, child) => height + child.getBoundingClientRect().height,
+                        0
+                    );
+                    destinationParent.style.maxHeight = `${destinationChildrenHeight}px`;
+    
+                    // Update count of the destination element
+                    updateCountInSection(data.destination);
+                    // Update count of source element
+                    updateCountInSection(data.currentParent);
+                    // ALso update the selected count, if the tag was selected
+                    updatedSelectedCount(data.currentParent);
+                    // If the select all checkbox is check, remove check status
+                }, { "once": true });
+            }, { "once": true });
+
         });
-        // Update count of the destination element
-        updateCountInSection(data.destination);
-        // Update count of source element
-        updateCountInSection(data.currentParent);
-        // ALso update the selected count, if the tag was selected
-        updatedSelectedCount(data.currentParent);
-        // If the select all checkbox is check, remove check status
         if (document.querySelector(`#${data.currentParent.replace("tags", "section")}`).querySelector(".top-bar-actions input[type=\"checkbox\"]").checked) {
             document.querySelector(`#${data.currentParent.replace("tags", "section")}`).querySelector(".top-bar-actions input[type=\"checkbox\"]").checked = false;
         }
@@ -461,65 +488,100 @@ function addRedirectDialogBoxActions() {
             if (!tag.checkVisibility()) {
                 return
             }
+            // Save source parent to update count later
+            const sourceParent = tag.parentElement.id;
             // If tag contains text box (we are editing a redirected tag), modify value in text box
             if (tag.querySelector("input[type=\"text\"]")) {
-                // console.log("has redirect");
                 const inputElement = tag.querySelector("input[type=\"text\"]");
                 inputElement.value = dialogBox.querySelector("input[type=\"text\"]").value;
 
                 // Deselect if selected
                 tag.querySelector("input[type=\"checkbox\"]").checked = false;
                 tag.classList.remove("selected");
+
+                tag.querySelector(".tag").style.fontWeight = "bold";
             } else {
-                // If there is no text box, add it and put value
+
                 const inputElement = document.createElement("input");
                 inputElement.setAttribute("type", "text");
                 inputElement.setAttribute("placeholder", "Category or Link ID");
                 inputElement.setAttribute("disabled", "disabled");
                 inputElement.classList.add("redirected-input");
+                
                 inputElement.value = dialogBox.querySelector("input[type=\"text\"]").value;
                 tag.insertBefore(inputElement, tag.querySelector(".request-results"));
+                
+                // Add animation to make it small
+                tag.style.animation = "minimize .5s ease 1";
 
-                // add and remove classes
-                tag.classList.add("tag-in-focus-redirected");
-                tag.classList.remove("tag-in-focus");
-                // Make sure tag is not checked
-                tag.classList.remove("selected");
-                tag.querySelector("input[type=\"checkbox\"]").checked = false;
+                tag.addEventListener("animationend", (evnt) => {
+                    // Add bold to show its not saved
+                    tag.querySelector(".tag").style.fontWeight = "bold";
+                    // Add animation to make to bigger
+                    tag.style.animation = "maximize .5s ease 1";
+                    // add and remove classes
+                    tag.classList.add("tag-in-focus-redirected");
+                    tag.classList.remove("tag-in-focus");
+                    // Append tag to the redirected section
+                    document.querySelector("#redirected-tags").prepend(tag);
+                    // Remove ^ or V from sorting options
+                    removeArrowFromOtherSortingAction();
+                    // Make sure tag is not checked
+                    tag.classList.remove("selected");
+                    tag.querySelector("input[type=\"checkbox\"]").checked = false;
 
-                // Save source parent to update count later
-                const sourceParent = tag.parentElement.id;
+                    for (let actionSpan of tag.querySelector(".actions").children) {
+                        actionSpan.style.display = "";
+                    }
 
-                // Append tag to the redirected section
-                document.querySelector("#redirected-tags").prepend(tag);
-                tag.querySelector(".tag").style.fontWeight = "bold";
-                // Remove ^ or V from sorting options
-                removeArrowFromOtherSortingAction();
-
-                // Update count of source element
-                updateCountInSection(sourceParent);
-                // ALso update the selected count, if the tag was selected
-                updatedSelectedCount(sourceParent);
-                // Update count of the destination element
-                updateCountInSection("redirected-tags");
-
-                const saveButton = document.querySelector("#save");
-                if (saveButton.disabled) {
-                    saveButton.disabled = false;
-                }
+                    // ADD CHECK HERE IF WE ARE IN OTHER THEME!!!!!!!!!!
+                    // Used to make source parent max size change, to ensure user cannot keep making it larger and larger
+                    const currentParent = document.querySelector(`#${sourceParent}`);
+                    if (!currentParent.id.includes("pending")) {
+                        const childrenHeight = Array.from(currentParent.children).reduce(
+                            (height, child) => height + child.getBoundingClientRect().height,
+                            0
+                        );
+                        currentParent.style.maxHeight = `${childrenHeight}px`;
+                    }
+                    
+                    tag.addEventListener("animationend", (evnt) => {
 
 
-                // If the select all checkbox is check, remove check status
-                if (document.querySelector(`#${sourceParent.replace("tags", "section")}`).querySelector(".top-bar-actions input[type=\"checkbox\"]").checked) {
-                    document.querySelector(`#${sourceParent.replace("tags", "section")}`).querySelector(".top-bar-actions input[type=\"checkbox\"]").checked = false;
-                }
+                        // ADD CHECK HERE IF WE ARE IN OTHER THEME!!!!!!!!!!
+                        const destinationParent = document.querySelector(`#redirected-tags`);
+                        const destinationChildrenHeight = Array.from(destinationParent.children).reduce(
+                            (height, child) => height + child.getBoundingClientRect().height,
+                            0
+                        );
+                        destinationParent.style.maxHeight = `${destinationChildrenHeight}px`;
+                        
+                        // Update count of source element
+                        updateCountInSection(sourceParent);
+                        // ALso update the selected count, if the tag was selected
+                        updatedSelectedCount(sourceParent);
+                        // Update count of the destination element
+                        updateCountInSection("redirected-tags");
+
+                    }, { "once": true });
+                }, { "once": true });
             }
+            // If the select all checkbox is check, remove check status
+            if (document.querySelector(`#${sourceParent.replace("tags", "section")}`).querySelector(".top-bar-actions input[type=\"checkbox\"]").checked) {
+                document.querySelector(`#${sourceParent.replace("tags", "section")}`).querySelector(".top-bar-actions input[type=\"checkbox\"]").checked = false;
+            }
+            // Enable save button if it has not been enabled yet
+            const saveButton = document.querySelector("#save");
+            if (saveButton.disabled) {
+                saveButton.disabled = false;
+            }
+
             // Remove the pending class
             tag.classList.remove("redirect-pending");
             // Inform user of move
             showStatusThenHide(tags.length, "Redirected");
         });
-        // sortTagsAlphabetically("redirected-section", true);
+
         // Remove text user inputs from the textbox
         dialogBox.querySelector("input[type=\"text\"]").value = "";
         dialogBox.close();
@@ -554,15 +616,28 @@ function addDeleteDialogBoxActions() {
             }
             // Save parent to update count
             const parent = tag.parentElement.id;
-            // Remove tag then update the counts of its parent
-            tag.remove()
-            updateCountInSection(parent);
-            updatedSelectedCount(parent);
 
+            tag.style.animation = "minimize .5s ease 1";
+
+            tag.addEventListener("animationend", (evnt) => {
+                tag.remove()
+
+                // ADD CHECK HERE IF WE ARE IN OTHER THEME!!!!!!!!!!
+                const parentElement = document.querySelector(`#${parent}`);
+                const parentChildrenHeight = Array.from(parentElement.children).reduce(
+                    (height, child) => height + child.getBoundingClientRect().height,
+                    0
+                );
+                parentElement.style.maxHeight = `${parentChildrenHeight}px`;
+                updateCountInSection(parent);
+                updatedSelectedCount(parent);
+            });
             // If the select all checkbox is check, remove check status
             if (document.querySelector(`#${parent.replace("tags", "section")}`).querySelector(".top-bar-actions input[type=\"checkbox\"]").checked) {
                 document.querySelector(`#${parent.replace("tags", "section")}`).querySelector(".top-bar-actions input[type=\"checkbox\"]").checked = false;
             }
+            // Remove tag then update the counts of its parent
+
         });
         dialogBox.close();
 
@@ -598,22 +673,92 @@ function showStatusThenHide(count, destination) {
 }
 
 
-
+// Add "functionality" for the save button 
 const saveButton = document.querySelector("#save");
 saveButton.addEventListener("click", (evnt) => {
     alert("Real implementation will cause reload. This is here for fun :)");
 })
 
 
-
-
-const tables = document.querySelectorAll('main>div:nth-child(n+2) .tags');
-console.log(tables);
-tables.forEach(table => {
+// ADD CHEKC TOT HIS OR MAKE FUNCTION TO ADD AND REMOVE
+// Code used to ensure user cannot keep resizing the resizable divs. 
+const tagTables = document.querySelectorAll('main>#right-pane .tags');
+// Add ResizeObserver Obj to each table of tags
+tagTables.forEach(tagTable => {
     new ResizeObserver(() => {
-        console.log(table.previousElementSibling);
-        console.log(table.previousElementSibling.getClientRects());
-        table.parentElement.style.maxHeight = `${table.scrollHeight + table.previousElementSibling.getClientRects()[0].height}px`;
-        // console.log(table.style.maxHeight);
-    }).observe(table);
+
+        // If the table has a transition state, exit 
+        if (tagTable.dataset.transition == "true") {
+            return;
+        }
+
+        // On resize, sat the divs max height to the scroll height to prevent infinite resizing
+        tagTable.style.maxHeight = `${tagTable.scrollHeight}px`;
+        // If user shrinks it to less than 20, resize the top bar of the table
+        if (tagTable.getClientRects()[0].height < 20) {
+            // Top bar will have the resize-observer-watch class if it can be resized by this
+            if (tagTable.parentElement.querySelector(".resize-observer-watch"))
+                tagTable.parentElement.querySelector(".resize-observer-watch").style.height = "50px";
+            // // Shrink the element too
+            tagTable.style.height = "0px";
+            tagTable.style.resize = "none";
+            
+            // If the div is more than 20, expand the top bar
+        } else {
+            tagTable.style.resize = "";
+            // ONly if the top bar has the needed class
+            if (tagTable.parentElement.querySelector(".resize-observer-watch"))
+                tagTable.parentElement.querySelector(".resize-observer-watch").style.height = "128px";
+        }
+    }).observe(tagTable);
 })
+
+
+// Add event listener to each section title of the table with tags in the right pane 
+// to expand or shrink them
+document.querySelectorAll("#right-pane .section-title").forEach(title => {
+    // Add title attribute 
+    title.setAttribute("title", "Click to expand or minimize");
+    title.addEventListener("click", (evnt) => {
+        // Select the section the title is for
+        const section = title.parentElement.parentElement.parentElement.querySelector(".tags");
+        // If height of section is greater than 0, we shrink it
+        if (Number(section.style.height.replace("px", "")) > 0) {
+            // Give it transition state
+            section.dataset.transition = "true";
+            // Remove the class for resize observer for the top bar (so ResizeObserver does not run)
+            title.parentElement.parentElement.classList.remove("resize-observer-watch");
+            // Shrink top bar to 50px
+            title.parentElement.parentElement.style.height = "50px";
+            // Add a transition for the section and shrink
+            section.style.transition = "height .5s ease";
+            section.style.height = "0px";
+            // Once transition ends: remove transition property, remove transition state, and add back resize observer class
+            section.addEventListener("transitionend", (evnt) => {
+                section.style.transition = "";
+                title.parentElement.parentElement.classList.add("resize-observer-watch");
+                section.dataset.transition = "false";
+            }, { once: true });
+        } else {
+            // If the section is minimized...
+            // Remove the class for resize observer for the top bar (so ResizeObserver does not run)
+            title.parentElement.parentElement.classList.remove("resize-observer-watch");
+            // Add transition state and increase in size
+            section.dataset.transition = "true";
+            title.parentElement.parentElement.style.height = "128px";
+            // No enlarge the section 
+            section.style.transition = "height .5s ease";
+            section.style.height = "220px";
+            // Once transition ends: remove transition property, remove transition state, and add back resize observer class
+            section.addEventListener("transitionend", (evnt) => {
+                title.parentElement.parentElement.classList.add("resize-observer-watch");
+                section.dataset.transition = "false";
+                section.style.transition = "";
+            }, { once: true });
+        }
+    });
+
+});
+
+
+
