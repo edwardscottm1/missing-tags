@@ -873,15 +873,17 @@ function removeSectionTitleExpandShrink() {
 // Function used make one button selected on click
 document.querySelectorAll(".theme-buttons").forEach((button) => {
     button.addEventListener("click", (evnt) => {
-        // Save to local storage which option user selects
-        localStorage.setItem("layout", evnt.target.value);
-        // Give background to show its selected
-        evnt.target.style.backgroundColor = "#99cdf3";
-        // Make other button have no background color
-        const otherButton = evnt.target.previousElementSibling ?? evnt.target.nextElementSibling;
-        otherButton.style.backgroundColor = "";
-        // Then set layout
-        setLayout();
+        if (localStorage.getItem("layout") !== evnt.target.value) {
+            // Save to local storage which option user selects
+            localStorage.setItem("layout", evnt.target.value);
+            // Give background to show its selected
+            evnt.target.style.backgroundColor = "#99cdf3";
+            // Make other button have no background color
+            const otherButton = evnt.target.previousElementSibling ?? evnt.target.nextElementSibling;
+            otherButton.style.backgroundColor = "";
+            // Then set layout
+            setLayout();
+        }
     })
 });
 
