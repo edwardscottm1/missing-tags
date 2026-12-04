@@ -533,8 +533,12 @@ function performAction(data) {
         if (document.querySelector(`#${data.currentParent.replace("tags", "section")}`).querySelector(".top-bar-actions input[type=\"checkbox\"]").checked) {
             document.querySelector(`#${data.currentParent.replace("tags", "section")}`).querySelector(".top-bar-actions input[type=\"checkbox\"]").checked = false;
         }
-        // sortTagsAlphabetically(data.destination.replace("tags", "section"), true);
-        showStatusThenHide(data.tags.length, data.destination.replace("-tags", "").replaceAll("-", " ").toUpperCase());
+        // Inform user of move, based on layout pass different parameters
+        if (localStorage.getItem("layout") == "tab-view") {
+            showStatusThenHide(data.tags.length, data.destination.replace("-tags", "").replace("-", " "), undefined, data.currentParent.replace("-tags", ""));
+        } else {
+            showStatusThenHide(data.tags.length, data.destination.replace("-tags", "").replace("-", " "));
+        }
 
 
         const saveButton = document.querySelector("#save");
@@ -575,6 +579,9 @@ function addRedirectDialogBoxActions() {
     // Submit button
     const dialogBox = document.querySelector("#dialog-redirection");
     dialogBox.querySelector("button:first-of-type").addEventListener("click", (evnt) => {
+        // Flag used to keep track if a tag was just updated, not moved (used for the notice)
+        let updatedRedirectTags = false;
+        
         const tags = document.querySelectorAll(".redirect-pending");
         tags.forEach(tag => {
             // Ignore tags that are not present on the screen
@@ -585,6 +592,7 @@ function addRedirectDialogBoxActions() {
             const sourceParent = tag.parentElement.id;
             // If tag contains text box (we are editing a redirected tag), modify value in text box
             if (tag.querySelector("input[type=\"text\"]")) {
+                updatedRedirectTags = true;
                 const inputElement = tag.querySelector("input[type=\"text\"]");
                 inputElement.value = dialogBox.querySelector("input[type=\"text\"]").value;
 
@@ -593,8 +601,8 @@ function addRedirectDialogBoxActions() {
                 tag.classList.remove("selected");
 
                 tag.querySelector(".tag").style.fontWeight = "bold";
-            } else {
 
+            } else {
                 const inputElement = document.createElement("input");
                 inputElement.setAttribute("type", "text");
                 inputElement.setAttribute("placeholder", "Category or Link ID");
@@ -667,8 +675,20 @@ function addRedirectDialogBoxActions() {
 
             // Remove the pending class
             tag.classList.remove("redirect-pending");
-            // Inform user of move
-            showStatusThenHide(tags.length, "Redirected");
+            // Inform user of move, based on layout pass different parameters
+            if (localStorage.getItem("layout") == "tab-view") {
+                if (updatedRedirectTags) {
+                    showStatusThenHide(tags.length, "redirected", "updateRedirect", "redirected");
+                } else {
+                    showStatusThenHide(tags.length, "redirected", undefined, sourceParent.replace("-tags", ""));
+                }                
+            } else {
+                if (updatedRedirectTags) {
+                    showStatusThenHide(tags.length, "redirected", "updateRedirect");
+                } else {
+                    showStatusThenHide(tags.length, "redirected");
+                }
+            }
         });
 
         // Remove text user inputs from the textbox
@@ -698,13 +718,14 @@ function addDeleteDialogBoxActions() {
     // Delete button
     dialogBox.querySelector("button:first-of-type").addEventListener("click", (evnt) => {
         const tags = document.querySelectorAll(".delete-pending");
+        let parent;
         tags.forEach(tag => {
             // Ignore tags that are not present on the screen
             if (!tag.checkVisibility()) {
                 return
             }
             // Save parent to update count
-            const parent = tag.parentElement.id;
+            parent = tag.parentElement.id;
 
             tag.style.animation = "minimize .5s ease 1";
 
@@ -730,9 +751,12 @@ function addDeleteDialogBoxActions() {
         });
         dialogBox.close();
 
-        // document.querySelectorAll(".top-bar-actions input[type=\"checkbox\"]").checked = false;
-        showStatusThenHide(tags.length, "Delete");
-
+        // Inform user of move, based on layout pass different parameters
+        if (localStorage.getItem("layout") == "tab-view") {
+            showStatusThenHide(tags.length, parent.replace("-tags", ""), "delete", undefined, parent.replace("-tags", ""));
+        } else {
+            showStatusThenHide(tags.length, parent.replace("-tags", ""), "delete");
+        }
     });
     // Event listener for button to cancel removal
     dialogBox.querySelector("button:last-of-type").addEventListener("click", (evnt) => {
@@ -744,21 +768,57 @@ function addDeleteDialogBoxActions() {
     });
 }
 
-// Function used to show a snackbar to inform user of tags being moved
-function showStatusThenHide(count, destination) {
-    const snackbar = document.createElement("div");
-    snackbar.classList.add("status");
-    if (destination == "Delete") {
-        snackbar.innerHTML = `<p><b>${count}</b> keyword${count > 1 ? 's' : ''} <b>DELETED</b></p>`;
+// Function used to inform user of tags being moved
+function showStatusThenHide(count, destination, other='', source='') {
+
+    /* To show a notice to the user. update the destination (multi-view) or source (tab-view) top bar dataset value
+    of notice (this is the message) and set property --notice-color (color of pseudo element)
+    */
+    // If source is passed, mean we are in tab view, therefore we show notice in the source top bar 
+    if (source !== '') {
+        // Block for move to tagged, not tagged, and not allowed
+        if (other !== "delete" && other !== "updateRedirect" && destination !== "redirected") {
+            document.querySelector(`#${source}-section .table-top-bar`).dataset.notice = `${count} ${count > 1 ? 'tags' : 'tag'} moved to ${destination.toUpperCase()}`;
+            document.querySelector(`#${source}-section .table-top-bar`).style.setProperty(`--notice-color`, `rgb(164, 238, 182)`);
+        // block for delete
+        } else if (other == "delete") {
+            document.querySelector(`#${source}-section .table-top-bar`).dataset.notice = `${count} ${count > 1 ? 'tags' : 'tag'} DELETED`;
+            document.querySelector(`#${source}-section .table-top-bar`).style.setProperty(`--notice-color`, `rgb(238, 164, 164)`);
+        // Block for when user changes redirect value of a tag
+        } else if (other == "updateRedirect") {
+            document.querySelector(`#${source}-section .table-top-bar`).dataset.notice = `${count} ${count > 1 ? 'tags' : 'tag'} UPDATED`;
+            document.querySelector(`#${source}-section .table-top-bar`).style.setProperty(`--notice-color`, `rgb(234, 238, 164)`); 
+        // Block for user moving tag to redirect section
+        } else if (destination == "redirected") {
+            // console.log(source);
+            document.querySelector(`#${source}-section .table-top-bar`).dataset.notice = `${count} ${count > 1 ? 'tags' : 'tag'}  moved to ${destination.toUpperCase()}`;
+            document.querySelector(`#${source}-section .table-top-bar`).style.setProperty(`--notice-color`, `rgb(234, 238, 164)`); 
+        }
+    // The following blocks are for the multi view
+    // Block for when user updates redirect value
+    } else if (other == "updateRedirect") {
+        document.querySelector(`#${destination}-section .table-top-bar`).dataset.notice = `${count} ${count > 1 ? 'tags' : 'tag'} UPDATED`;
+        document.querySelector(`#${destination}-section .table-top-bar`).style.setProperty(`--notice-color`, `rgb(234, 238, 164)`);
+    // Block for when user does delete action
+    } else if (other== "delete") {
+        document.querySelector(`#${destination}-section .table-top-bar`).dataset.notice = `${count} ${count > 1 ? 'tags' : 'tag'} DELETED`;
+        document.querySelector(`#${destination}-section .table-top-bar`).style.setProperty(`--notice-color`, `rgb(238, 164, 164)`);
+    //Block when user moves a tag to tagged, not tagged, not allowed, and redirected
     } else {
-        snackbar.innerHTML = `<p><b>${count}</b> keyword${count > 1 ? 's' : ''} moved to <b>${destination}</b></p>`;
+        // console.log(document.querySelector(`#${destination}-section .table-top-bar`));
+        document.querySelector(`#${destination}-section .table-top-bar`).dataset.notice = `${count} ${count > 1 ? 'tags' : 'tag'} ADDED`;
+        document.querySelector(`#${destination}-section .table-top-bar`).style.setProperty(`--notice-color`, `rgb(164, 238, 182)`);
     }
-    document.body.appendChild(snackbar);
-    snackbar.offsetHeight;
-    snackbar.classList.add("moved");
+    // Time out used to remove styles from pseudo element, hiding the notice
     setTimeout(() => {
-        snackbar.classList.remove("moved")
-    }, 3000)
+        if (source !== '') {
+            document.querySelector(`#${source}-section .table-top-bar`).dataset.notice = "";
+            document.querySelector(`#${source}-section .table-top-bar`).style.setProperty(`--notice-color`, `transparent`);    
+        } else {
+            document.querySelector(`#${destination}-section .table-top-bar`).dataset.notice = "";
+            document.querySelector(`#${destination}-section .table-top-bar`).style.setProperty(`--notice-color`, `transparent`);
+        }
+    }, 500)
 }
 
 
@@ -882,7 +942,7 @@ function removeSectionTitleExpandShrink() {
         title.parentElement.parentElement.style.height = "";
         title.removeAttribute("title");
         title.removeEventListener('click', titleClickEvent);
-        title.querySelector("span").remove();
+        title.querySelector("span")?.remove();
     });
 }
 // Function used to set the layout
