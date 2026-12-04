@@ -537,7 +537,7 @@ function performAction(data) {
         if (localStorage.getItem("layout") == "tab-view") {
             showStatusThenHide(data.tags.length, data.destination.replace("-tags", "").replace("-", " "), undefined, data.currentParent.replace("-tags", ""));
         } else {
-            showStatusThenHide(data.tags.length, data.destination.replace("-tags", "").replace("-", " "));
+            showStatusThenHide(data.tags.length, data.destination.replace("-tags", ""));
         }
 
 
@@ -818,7 +818,7 @@ function showStatusThenHide(count, destination, other='', source='') {
             document.querySelector(`#${destination}-section .table-top-bar`).dataset.notice = "";
             document.querySelector(`#${destination}-section .table-top-bar`).style.setProperty(`--notice-color`, `transparent`);
         }
-    }, 500)
+    }, 1000)
 }
 
 
